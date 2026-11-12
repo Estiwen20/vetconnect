@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<!--
+  =====================================================================
+  VetConnect - Página de inicio (con inicio de sesión y registro)
+  Archivo: frontend/index.html
+
+  Qué hace este archivo:
+  Es la página de entrada de la app. Tiene:
+    1. Una barra superior con los botones "Iniciar sesión" y "Registrarse"
+    2. Un bloque grande de bienvenida con el logo
+    3. Una sección con lo que ofrece la app
+    4. Una guía rápida para empezar
+    5. Una ventana emergente con los formularios de inicio de sesión y
+       registro (la misma lógica que ya funcionaba, conectada a
+       /api/auth/login y /api/auth/registro)
+
+  Por ahora todo está en un solo archivo (HTML + estilos + JavaScript).
+  El logo se carga desde img/logo.png.
+  =====================================================================
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <!-- Hace que la página se adapte al ancho del celular -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VetConnect - Todo en un solo lugar</title>
+
+  <!-- Tipografías: Poppins para títulos e Inter para el resto.
+       Necesitan internet; si no cargan, se usa la letra del sistema. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ===============================================================
+       1. COLORES Y BASE
+       El verde (#13a959) es el mismo del logo. Si quieres cambiar los
+       colores de toda la página, solo cambias estos valores.
+       =============================================================== */
+    :root {
+      --verde: #13a959;
+      --verde-oscuro: #0d8a47;
+      --verde-claro: #e7f7ee;
+      --texto: #1f2933;
+      --titulo: #0f2a3f;
+      --gris: #5f6b76;
+      --borde: #dbe7df;
+      --error-fondo: #fdecec;
+      --error-texto: #a12622;
+      --exito-fondo: #e6f6ec;
+      --exito-texto: #17653f;
+      --fuente: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      --fuente-titulo: "Poppins", "Inter", system-ui, sans-serif;
+    }
+
+    /* Reinicia márgenes y hace que el tamaño de las cajas sea predecible */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* El scroll suave y el margen hacen que al tocar "Qué ofrece" la
+       página baje con animación y sin quedar tapada por la barra */
+    html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+
+    body {
+      font-family: var(--fuente);
+      color: var(--texto);
+      line-height: 1.5;
+      background: #ffffff;
+    }
+
+    /* Clase para esconder elementos (la usa el JavaScript) */
+    .oculto { display: none !important; }
+
+    /* ===============================================================
+       2. HUELLITAS DECORATIVAS
+       Son dibujos de huellas que se colocan de fondo, muy suaves, para
+       dar identidad sin estorbar el texto. Todas usan el mismo dibujo
+       (definido una sola vez en el HTML) y cambian de color y tamaño.
+       =============================================================== */
+    .deco {
+      position: absolute;
+      z-index: 1;
+      fill: currentColor;
+      pointer-events: none;   /* no estorban al hacer clic */
+    }
+    .deco-blanca { color: #ffffff; opacity: 0.13; }
+    .deco-verde  { color: var(--verde); opacity: 0.09; }
+
+    /* Huella usada como ícono (por ejemplo, en la barra superior) */
+    .icono-huella { width: 30px; height: 30px; fill: currentColor; }
+
+    /* Estilo común de los íconos de línea */
+    .icono {
+      width: 26px;
+      height: 26px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ===============================================================
+       3. BOTONES
+       Se combinan clases, por ejemplo: class="btn btn-verde"
+       =============================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 42px;
+      padding: 0 22px;
+      font-family: var(--fuente);
+      font-size: 15px;
+      font-weight: 600;
+      border: 2px solid transparent;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, transform 0.1s, box-shadow 0.2s;
+    }
+    .btn:active { transform: scale(0.97); }
+
+    /* Botón verde sólido */
+    .btn-verde { background: var(--verde); color: #ffffff; }
+    .btn-verde:hover { background: var(--verde-oscuro); }
+
+    /* Botón blanco con borde verde */
+    .btn-borde { background: #ffffff; color: var(--verde-oscuro); border-color: var(--verde); }
+    .btn-borde:hover { background: var(--verde-claro); }
+
+    /* Botones para usar sobre fondo verde */
+    .btn-blanco { background: #ffffff; color: var(--verde-oscuro); }
+    .btn-blanco:hover { box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18); }
+    .btn-borde-blanco { background: transparent; color: #ffffff; border-color: rgba(255, 255, 255, 0.85); }
+    .btn-borde-blanco:hover { background: rgba(255, 255, 255, 0.14); }
+
+    .btn-grande { height: 52px; padding: 0 30px; font-size: 16px; }
+
+    /* ===============================================================
+       4. BARRA SUPERIOR
+       Se queda fija arriba al bajar por la página.
+       =============================================================== */
+    .barra-superior {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--borde);
+    }
+    .barra-contenido {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      max-width: 1140px;
+      height: 68px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    .marca-barra {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--fuente-titulo);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--verde-oscuro);
+      text-decoration: none;
+    }
+    .marca-barra .icono-huella { color: var(--verde); }
+
+    .enlaces { display: flex; gap: 26px; margin-left: 10px; }
+    .enlaces a {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--titulo);
+      text-decoration: none;
+    }
+    .enlaces a:hover { color: var(--verde-oscuro); }
+
+    /* Los botones de la derecha */
+    .barra-botones { display: flex; gap: 10px; margin-left: auto; }
+
+    /* ===============================================================
+       5. BLOQUE DE BIENVENIDA (HERO)
+       Fondo verde con huellitas, texto a la izquierda y logo a la
+       derecha. En celular pasa a una sola columna.
+       =============================================================== */
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 76px 20px 110px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #13a959 0%, #0f9a50 60%, #0b8a46 100%);
+    }
+    /* Curva blanca en la parte de abajo, para que el verde termine suave */
+    .hero::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      z-index: 2;
+      height: 56px;
+      background: #ffffff;
+      border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    }
+
+    .hero-contenido {
+      position: relative;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 40px;
+      align-items: center;
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    .etiqueta {
+      display: inline-block;
+      margin-bottom: 18px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+    }
+    .hero h1 {
+      margin-bottom: 18px;
+      font-family: var(--fuente-titulo);
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 700;
+      line-height: 1.12;
+    }
+    .hero p.texto {
+      max-width: 520px;
+      margin-bottom: 28px;
+      font-size: 18px;
+      opacity: 0.95;
+    }
+    .hero-botones { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    /* Lista corta de ventajas con su "check" */
+    .ventajas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 24px;
+      margin-top: 28px;
+      font-size: 14px;
+      font-weight: 500;
+      list-style: none;
+    }
+    .ventajas li { display: flex; align-items: center; gap: 8px; }
+    .ventajas .icono { width: 18px; height: 18px; stroke-width: 2.6; }
+
+    /* Logo a la derecha, con un círculo suave detrás */
+    .hero-logo { position: relative; display: grid; place-items: center; min-height: 260px; }
+    .hero-logo::before {
+      content: "";
+      position: absolute;
+      width: min(100%, 360px);
+      aspect-ratio: 1;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 50%;
+    }
+    .hero-logo img {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.14));
+    }
+
+    /* ===============================================================
+       6. SECCIONES GENERALES (títulos y contenedor)
+       =============================================================== */
+    .seccion { position: relative; overflow: hidden; padding: 76px 20px; }
+    .seccion-suave { background: #f4fbf7; }
+    .contenedor { position: relative; z-index: 2; max-width: 1140px; margin: 0 auto; }
+
+    .encabezado-seccion { max-width: 640px; margin: 0 auto 44px; text-align: center; }
+    .sobretitulo {
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: var(--verde-oscuro);
+      text-transform: uppercase;
+    }
+    .encabezado-seccion h2 {
+      margin-bottom: 12px;
+      font-family: var(--fuente-titulo);
+      font-size: clamp(26px, 3.4vw, 36px);
+      line-height: 1.2;
+      color: var(--titulo);
+    }
+    .encabezado-seccion p { font-size: 17px; color: var(--gris); }
+
+    /* ===============================================================
+       7. QUÉ OFRECE (tarjetas de funciones)
+       =============================================================== */
+    .rejilla-funciones {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .funcion {
+      padding: 26px 24px;
+      background: #ffffff;
+      border: 1px solid var(--borde);
+      border-radius: 20px;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .funcion:hover {
+      transform: translateY(-4px);
+      border-color: #b9e3c9;
+      box-shadow: 0 14px 30px rgba(19, 169, 89, 0.14);
+    }
+    .funcion .icono-caja {
+      display: grid;
+      place-items: center;
+      width: 54px;
+      height: 54px;
+      margin-bottom: 16px;
+      color: var(--verde-oscuro);
+      background: var(--verde-claro);
+      border-radius: 16px;
+    }
+    .funcion .icono-huella { width: 28px; height: 28px; }
+    .funcion h3 {
+      margin-bottom: 8px;
+      font-family: var(--fuente-titulo);
+      font-size: 18px;
+      color: var(--titulo);
+    }
+    .funcion p { font-size: 15px; color: var(--gris); }
+
+    /* ===============================================================
+       8. GUÍA RÁPIDA (pasos numerados)
+       =============================================================== */
+    .pasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+    .paso { position: relative; padding: 4px 10px; text-align: center; }
+    .paso .numero {
+      display: grid;
+      place-items: center;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 16px;
+      font-family: var(--fuente-titulo);
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--verde);
+      border-radius: 50%;
+      box-shadow: 0 8px 18px rgba(19, 169, 89, 0.3);
+    }
+    /* Línea punteada que une un paso con el siguiente */
+    .paso:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 36px;
+      left: calc(50% + 44px);
+      width: calc(100% - 88px + 20px);
+      border-top: 2px dashed #b9e3c9;
+    }
+    .paso h3 {
+      margin-bottom: 6px;
+      font-family: var(--fuente-titulo);
+      font-size: 17px;
+      color: var(--titulo);
+    }
+    .paso p { font-size: 15px; color: var(--gris); }
+
+    /* ===============================================================
+       9. BANDA FINAL (llamado a la acción) Y PIE DE PÁGINA
+       =============================================================== */
+    .seccion-cta { padding: 0 20px 80px; }
+    .cta-caja {
+      position: relative;
+      overflow: hidden;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 56px 28px;
+      color: #ffffff;
+      text-align: center;
+      background: linear-gradient(135deg, #0d8a47 0%, #13a959 100%);
+      border-radius: 28px;
+    }
+    .cta-caja h2 {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 10px;
+      font-family: var(--fuente-titulo);
+      font-size: clamp(24px, 3.2vw, 34px);
+    }
+    .cta-caja p { position: relative; z-index: 2; margin-bottom: 26px; font-size: 17px; opacity: 0.95; }
+    .cta-caja .hero-botones { position: relative; z-index: 2; justify-content: center; }
+
+    .pie {
+      padding: 28px 20px;
+      font-size: 14px;
+      color: var(--gris);
+      text-align: center;
+      border-top: 1px solid var(--borde);
+    }
+
+    /* ===============================================================
+       10. VENTANA EMERGENTE (inicio de sesión y registro)
+       =============================================================== */
+    .modal-fondo {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(8, 48, 28, 0.55);
+      backdrop-filter: blur(3px);
+    }
+    .modal-fondo.visible { display: flex; }
+
+    .modal {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      max-height: 92vh;
+      padding: 34px 28px 28px;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.3);
+      animation: aparecer 0.25s ease;
+    }
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to   { opacity: 1; transform: none; }
+    }
+    /* Huella grande y muy suave en la esquina de la ventana */
+    .modal .deco { right: -22px; bottom: -22px; width: 130px; transform: rotate(-16deg); }
+
+    .modal-cerrar {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 3;
+      width: 36px;
+      height: 36px;
+      font-size: 22px;
+      line-height: 1;
+      color: var(--verde-oscuro);
+      background: var(--verde-claro);
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .modal-cerrar:hover { background: #d2f0df; }
+
+    .modal-cabecera { position: relative; z-index: 2; margin-bottom: 22px; text-align: center; }
+    .modal-cabecera .icono-huella { width: 38px; height: 38px; color: var(--verde); }
+    .modal-cabecera h2 {
+      font-family: var(--fuente-titulo);
+      font-size: 24px;
+      color: var(--verde-oscuro);
+    }
+    .modal-cabecera p { margin-top: 4px; font-size: 14px; color: var(--gris); }
+
+    /* Pestañas (Iniciar sesión / Crear cuenta) */
+    .pestanas {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      margin-bottom: 20px;
+      padding: 4px;
+      background: var(--verde-claro);
+      border-radius: 14px;
+    }
+    .pestanas button {
+      flex: 1;
+      padding: 11px 8px;
+      font-family: var(--fuente);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gris);
+      background: transparent;
+      border: none;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .pestanas button.activa {
+      color: var(--verde-oscuro);
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Campos del formulario */
+    .formulario { position: relative; z-index: 2; }
+    .campo { margin-bottom: 16px; }
+    .campo label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+    .campo input,
+    .campo select {
+      width: 100%;
+      height: 48px;
+      padding: 0 14px;
+      font-family: var(--fuente);
+      font-size: 16px;
+      color: var(--texto);
+      background: #ffffff;
+      border: 1.5px solid var(--borde);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .campo input:focus,
+    .campo select:focus {
+      border-color: var(--verde);
+      box-shadow: 0 0 0 4px rgba(19, 169, 89, 0.15);
+    }
+
+    /* Campo de contraseña con su botón "Mostrar" */
+    .campo-clave { position: relative; }
+    .campo-clave input { padding-right: 84px; }
+    .btn-ojo {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      height: 36px;
+      padding: 0 12px;
+      font-family: var(--fuente);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--verde-oscuro);
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .btn-ojo:hover { background: var(--verde-claro); }
+
+    .btn-enviar {
+      width: 100%;
+      height: 50px;
+      margin-top: 6px;
+      font-family: var(--fuente);
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--verde);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn-enviar:hover { background: var(--verde-oscuro); }
+    .btn-enviar:active { transform: scale(0.98); }
+    /* Mientras se espera la respuesta del servidor, el botón se apaga */
+    .btn-enviar:disabled { background: #8fd5ad; cursor: wait; }
+
+    .btn-secundario {
+      width: 100%;
+      height: 48px;
+      margin-top: 16px;
+      font-family: var(--fuente);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--verde-oscuro);
+      background: #ffffff;
+      border: 1.5px solid var(--verde);
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .btn-secundario:hover { background: var(--verde-claro); }
+
+    /* Caja de mensajes (errores y confirmaciones del servidor) */
+    .mensaje {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+      border-radius: 12px;
+    }
+    .mensaje.error { background: var(--error-fondo); color: var(--error-texto); }
+    .mensaje.exito { background: var(--exito-fondo); color: var(--exito-texto); }
+
+    /* Vista de bienvenida (cuando ya iniciaste sesión) */
+    .bienvenida { position: relative; z-index: 2; text-align: center; }
+    .bienvenida h3 { margin-bottom: 8px; font-family: var(--fuente-titulo); font-size: 22px; color: var(--verde-oscuro); }
+    .bienvenida p { font-size: 14px; line-height: 1.6; color: var(--gris); }
+    .bienvenida .dato { font-weight: 600; color: var(--texto); }
+
+    /* ===============================================================
+       11. ADAPTACIÓN A TABLET Y CELULAR
+       =============================================================== */
+    /* Tablet: las tarjetas pasan a 2 columnas y los pasos también */
+    @media (max-width: 960px) {
+      .rejilla-funciones { grid-template-columns: repeat(2, 1fr); }
+      .pasos { grid-template-columns: repeat(2, 1fr); gap: 32px 20px; }
+      .paso:not(:last-child)::after { display: none; }
+    }
+
+    /* Celular: una sola columna y barra superior más compacta */
+    @media (max-width: 720px) {
+      .enlaces { display: none; }
+      .barra-contenido { gap: 12px; height: 62px; padding: 0 14px; }
+      .marca-barra { font-size: 19px; }
+      .marca-barra .icono-huella { width: 26px; height: 26px; }
+      .barra-botones .btn { height: 38px; padding: 0 14px; font-size: 14px; }
+
+      .hero { padding: 48px 20px 90px; }
+      .hero-contenido { grid-template-columns: 1fr; gap: 28px; text-align: center; }
+      .hero p.texto { margin-left: auto; margin-right: auto; font-size: 16px; }
+      .hero-botones,
+      .ventajas { justify-content: center; }
+      .hero-logo { order: -1; min-height: 200px; }
+      .hero-logo img { max-width: 250px; }
+
+      .seccion { padding: 56px 20px; }
+      .rejilla-funciones { grid-template-columns: 1fr; }
+      .pasos { grid-template-columns: 1fr; }
+      .cta-caja { padding: 44px 22px; }
+    }
+
+    /* Celulares muy angostos: se oculta la palabra "Registrarse" de la barra
+       porque ya está en el bloque de bienvenida */
+    @media (max-width: 420px) {
+      #btn-barra-registro { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===============================================================
+       DIBUJO DE LA HUELLA
+       Se define una sola vez aquí y se reutiliza con <use href="#huella">
+       en toda la página. No se ve por sí solo.
+       =============================================================== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="huella" viewBox="0 0 64 64">
+      <ellipse cx="12" cy="29" rx="6" ry="8.5" transform="rotate(-22 12 29)"/>
+      <ellipse cx="25" cy="15" rx="6.5" ry="9" transform="rotate(-8 25 15)"/>
+      <ellipse cx="39" cy="15" rx="6.5" ry="9" transform="rotate(8 39 15)"/>
+      <ellipse cx="52" cy="29" rx="6" ry="8.5" transform="rotate(22 52 29)"/>
+      <path d="M32 31c-9 0-18 9-18 18 0 6 4.5 9 10 9 3 0 5.5-1.5 8-1.5s5 1.5 8 1.5c5.5 0 10-3 10-9 0-9-9-18-18-18z"/>
+    </symbol>
+  </svg>
+
+  <!-- ===============================================================
+       BARRA SUPERIOR
+       =============================================================== -->
+  <header class="barra-superior">
+    <div class="barra-contenido">
+      <a href="#" class="marca-barra" aria-label="VetConnect, ir al inicio">
+        <svg class="icono-huella" viewBox="0 0 64 64"><use href="#huella"/></svg>
+        VetConnect
+      </a>
+
+      <!-- Enlaces que bajan a cada sección (se esconden en celular) -->
+      <nav class="enlaces">
+        <a href="#ofrece">Qué ofrece</a>
+        <a href="#guia">Cómo empezar</a>
+      </nav>
+
+      <!-- Botones de acceso. El JavaScript abre la ventana emergente -->
+      <div class="barra-botones">
+        <button type="button" class="btn btn-borde" id="btn-barra-login" data-abrir="login">Iniciar sesión</button>
+        <button type="button" class="btn btn-verde" id="btn-barra-registro" data-abrir="registro">Registrarse</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- =============================================================
+         BLOQUE DE BIENVENIDA
+         ============================================================= -->
+    <section class="hero">
+      <!-- Huellitas decorativas de fondo (solo adorno) -->
+      <svg class="deco deco-blanca" style="top:7%; left:3%; width:70px; transform:rotate(-18deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+      <svg class="deco deco-blanca" style="top:60%; left:9%; width:46px; transform:rotate(14deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+      <svg class="deco deco-blanca" style="top:10%; left:46%; width:54px; transform:rotate(22deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+      <svg class="deco deco-blanca" style="bottom:20%; left:42%; width:80px; transform:rotate(-12deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+      <svg class="deco deco-blanca" style="top:9%; right:4%; width:90px; transform:rotate(16deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+      <svg class="deco deco-blanca" style="bottom:16%; right:3%; width:56px; transform:rotate(-24deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+
+      <div class="hero-contenido">
+        <div>
+          <span class="etiqueta">Para veterinarias y su equipo</span>
+          <h1>La gestión de tu veterinaria, en un solo lugar</h1>
+          <p class="texto">
+            VetConnect reemplaza las carpetas y los papeles: historias clínicas,
+            citas, recordatorios, inventario y personal, organizados y siempre a la mano.
+          </p>
+          <div class="hero-botones">
+            <button type="button" class="btn btn-blanco btn-grande" data-abrir="registro">Crear cuenta</button>
+            <button type="button" class="btn btn-borde-blanco btn-grande" data-abrir="login">Iniciar sesión</button>
+          </div>
+          <ul class="ventajas">
+            <li><svg class="icono" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Sin papeleo</li>
+            <li><svg class="icono" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Historias clínicas digitales</li>
+            <li><svg class="icono" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Computador, tablet y celular</li>
+          </ul>
+        </div>
+
+        <!-- Logo de la app (archivo img/logo.png) -->
+        <div class="hero-logo">
+          <img src="img/logo.png" alt="Logo de VetConnect: todo en un solo lugar">
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================
+         QUÉ OFRECE
+         Una tarjeta por cada módulo de la app
+         ============================================================= -->
+    <section class="seccion seccion-suave" id="ofrece">
+      <svg class="deco deco-verde" style="top:6%; left:2%; width:84px; transform:rotate(-14deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+      <svg class="deco deco-verde" style="top:12%; right:3%; width:64px; transform:rotate(20deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+      <svg class="deco deco-verde" style="bottom:5%; left:6%; width:56px; transform:rotate(18deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+      <svg class="deco deco-verde" style="bottom:4%; right:7%; width:90px; transform:rotate(-20deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+
+      <div class="contenedor">
+        <div class="encabezado-seccion">
+          <p class="sobretitulo">Qué ofrece</p>
+          <h2>Todo lo que necesita tu veterinaria</h2>
+          <p>Cada parte del trabajo diario, ordenada en una sola app.</p>
+        </div>
+
+        <div class="rejilla-funciones">
+
+          <article class="funcion">
+            <div class="icono-caja">
+              <svg class="icono-huella" viewBox="0 0 64 64"><use href="#huella"/></svg>
+            </div>
+            <h3>Mascotas y propietarios</h3>
+            <p>Registra a cada mascota con su dueño, raza, peso y alergias, y encuéntrala en segundos.</p>
+          </article>
+
+          <article class="funcion">
+            <div class="icono-caja">
+              <svg class="icono" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg>
+            </div>
+            <h3>Historias clínicas</h3>
+            <p>Cada atención se guarda en el historial de la mascota, con diagnóstico, tratamiento y medicamentos, sin borrar lo anterior.</p>
+          </article>
+
+          <article class="funcion">
+            <div class="icono-caja">
+              <svg class="icono" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg>
+            </div>
+            <h3>Agenda de citas</h3>
+            <p>Agenda por veterinario y recibe un aviso cuando una cita se cruza con otra.</p>
+          </article>
+
+          <article class="funcion">
+            <div class="icono-caja">
+              <svg class="icono" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            </div>
+            <h3>Recordatorios</h3>
+            <p>Programa las vacunas y los controles de cada mascota y mira cuáles están próximos.</p>
+          </article>
+
+          <article class="funcion">
+            <div class="icono-caja">
+              <svg class="icono" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+            </div>
+            <h3>Inventario de medicamentos</h3>
+            <p>Lleva el control de lo que hay disponible y detecta cuáles medicamentos se agotaron.</p>
+          </article>
+
+          <article class="funcion">
+            <div class="icono-caja">
+              <svg class="icono" viewBox="0 0 24 24"><path d="M11 2v2M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></svg>
+            </div>
+            <h3>Gestión de veterinarios</h3>
+            <p>Registra al personal con su horario, edita sus datos o inhabilítalo sin perder su historial.</p>
+          </article>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================
+         GUÍA RÁPIDA
+         ============================================================= -->
+    <section class="seccion" id="guia">
+      <div class="contenedor">
+        <div class="encabezado-seccion">
+          <p class="sobretitulo">Guía rápida</p>
+          <h2>Empieza en cuatro pasos</h2>
+          <p>Este es el orden recomendado para dejar tu veterinaria funcionando.</p>
+        </div>
+
+        <div class="pasos">
+          <div class="paso">
+            <div class="numero">1</div>
+            <h3>Crea tu cuenta</h3>
+            <p>Regístrate con tu correo y elige tu rol.</p>
+          </div>
+          <div class="paso">
+            <div class="numero">2</div>
+            <h3>Registra a tu equipo</h3>
+            <p>Agrega a los veterinarios con su horario de servicio.</p>
+          </div>
+          <div class="paso">
+            <div class="numero">3</div>
+            <h3>Guarda propietarios y mascotas</h3>
+            <p>Anota los datos de cada dueño y de sus mascotas.</p>
+          </div>
+          <div class="paso">
+            <div class="numero">4</div>
+            <h3>Agenda y atiende</h3>
+            <p>Programa citas y guarda cada atención en la historia clínica.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =============================================================
+         BANDA FINAL
+         ============================================================= -->
+    <section class="seccion-cta">
+      <div class="cta-caja">
+        <svg class="deco deco-blanca" style="top:-10px; left:3%; width:90px; transform:rotate(-16deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+        <svg class="deco deco-blanca" style="bottom:-14px; left:16%; width:60px; transform:rotate(20deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+        <svg class="deco deco-blanca" style="top:-6px; right:14%; width:56px; transform:rotate(14deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+        <svg class="deco deco-blanca" style="bottom:-18px; right:3%; width:96px; transform:rotate(-22deg)" viewBox="0 0 64 64"><use href="#huella"/></svg>
+
+        <h2>¿Listo para dejar el papel?</h2>
+        <p>Crea tu cuenta y empieza a organizar tu veterinaria hoy.</p>
+        <div class="hero-botones">
+          <button type="button" class="btn btn-blanco btn-grande" data-abrir="registro">Registrarse</button>
+          <button type="button" class="btn btn-borde-blanco btn-grande" data-abrir="login">Iniciar sesión</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    © 2026 VetConnect · Todo en un solo lugar
+  </footer>
+
+  <!-- ===============================================================
+       VENTANA EMERGENTE: INICIO DE SESIÓN Y REGISTRO
+       Empieza escondida. Se abre al tocar cualquier botón que tenga el
+       atributo data-abrir.
+       =============================================================== -->
+  <div class="modal-fondo" id="modal-acceso" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+      <button type="button" class="modal-cerrar" id="btn-cerrar" aria-label="Cerrar">&times;</button>
+
+      <!-- Huella decorativa de la esquina -->
+      <svg class="deco deco-verde" viewBox="0 0 64 64"><use href="#huella"/></svg>
+
+      <!-- ---------- VISTA 1: ACCESO (iniciar sesión y crear cuenta) ---------- -->
+      <section id="vista-acceso">
+        <div class="modal-cabecera">
+          <svg class="icono-huella" viewBox="0 0 64 64"><use href="#huella"/></svg>
+          <h2 id="modal-titulo">VetConnect</h2>
+          <p>Todo en un solo lugar</p>
+        </div>
+
+        <!-- Pestañas para cambiar entre los dos formularios -->
+        <div class="pestanas">
+          <button type="button" id="tab-login" class="activa">Iniciar sesión</button>
+          <button type="button" id="tab-registro">Crear cuenta</button>
+        </div>
+
+        <!-- Aquí aparecen los mensajes de error o éxito -->
+        <div id="mensaje" class="mensaje oculto" role="alert"></div>
+
+        <!-- FORMULARIO DE INICIO DE SESIÓN
+             "novalidate" apaga los avisos del navegador para que se vean
+             los mensajes en español que manda nuestro servidor. -->
+        <form id="form-login" class="formulario" novalidate>
+          <div class="campo">
+            <label for="login-correo">Correo electrónico</label>
+            <input type="email" id="login-correo" placeholder="correo@ejemplo.com" autocomplete="email">
+          </div>
+
+          <div class="campo">
+            <label for="login-password">Contraseña</label>
+            <div class="campo-clave">
+              <input type="password" id="login-password" placeholder="Tu contraseña" autocomplete="current-password">
+              <button type="button" class="btn-ojo" data-objetivo="login-password">Mostrar</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-enviar" id="btn-login">Entrar</button>
+        </form>
+
+        <!-- FORMULARIO DE REGISTRO (empieza escondido) -->
+        <form id="form-registro" class="formulario oculto" novalidate>
+          <div class="campo">
+            <label for="registro-correo">Correo electrónico</label>
+            <input type="email" id="registro-correo" placeholder="correo@ejemplo.com" autocomplete="email">
+          </div>
+
+          <div class="campo">
+            <label for="registro-password">Contraseña</label>
+            <div class="campo-clave">
+              <input type="password" id="registro-password" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+              <button type="button" class="btn-ojo" data-objetivo="registro-password">Mostrar</button>
+            </div>
+          </div>
+
+          <div class="campo">
+            <label for="registro-rol">Rol</label>
+            <select id="registro-rol">
+              <option value="veterinario">Veterinario</option>
+              <option value="administrador">Administrador</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn-enviar" id="btn-registro">Crear cuenta</button>
+        </form>
+      </section>
+
+      <!-- ---------- VISTA 2: BIENVENIDA (cuando ya iniciaste sesión) ----------
+           Es temporal: cuando tengamos la pantalla principal de la app,
+           al entrar te llevará directamente allá. -->
+      <section id="vista-bienvenida" class="bienvenida oculto">
+        <div class="modal-cabecera">
+          <svg class="icono-huella" viewBox="0 0 64 64"><use href="#huella"/></svg>
+        </div>
+        <h3>¡Bienvenido!</h3>
+        <p>
+          Sesión iniciada como<br>
+          <span class="dato" id="bienvenida-correo"></span><br>
+          Rol: <span class="dato" id="bienvenida-rol"></span>
+        </p>
+        <button type="button" class="btn-secundario" id="btn-salir">Cerrar sesión</button>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // ===============================================================
+    // 1. REFERENCIAS A LOS ELEMENTOS DE LA PÁGINA
+    // Guardamos en variables los elementos que vamos a manejar, para
+    // no tener que buscarlos cada vez.
+    // ===============================================================
+    const modal = document.getElementById('modal-acceso');
+    const vistaAcceso = document.getElementById('vista-acceso');
+    const vistaBienvenida = document.getElementById('vista-bienvenida');
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegistro = document.getElementById('tab-registro');
+    const formLogin = document.getElementById('form-login');
+    const formRegistro = document.getElementById('form-registro');
+    const cajaMensaje = document.getElementById('mensaje');
+    const btnBarraLogin = document.getElementById('btn-barra-login');
+    const btnBarraRegistro = document.getElementById('btn-barra-registro');
+
+    // ===============================================================
+    // 2. FUNCIONES DE AYUDA
+    // ===============================================================
+
+    // Muestra un mensaje en la caja de arriba. tipo = 'error' o 'exito'
+    function mostrarMensaje(texto, tipo) {
+      cajaMensaje.textContent = texto;
+      cajaMensaje.className = 'mensaje ' + tipo;
+    }
+
+    // Esconde la caja de mensajes
+    function ocultarMensaje() {
+      cajaMensaje.className = 'mensaje oculto';
+      cajaMensaje.textContent = '';
+    }
+
+    // Cambia entre la pestaña de login y la de registro
+    function cambiarPestana(cual) {
+      const esLogin = cual === 'login';
+      tabLogin.classList.toggle('activa', esLogin);
+      tabRegistro.classList.toggle('activa', !esLogin);
+      formLogin.classList.toggle('oculto', !esLogin);
+      formRegistro.classList.toggle('oculto', esLogin);
+      ocultarMensaje();
+    }
+
+    // Envía datos al servidor en formato JSON y devuelve la respuesta.
+    // Devuelve { ok: true/false, datos: lo que respondió el servidor }
+    async function enviar(url, datos) {
+      const respuesta = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(datos)
+      });
+      // Si el servidor no responde JSON válido, usamos un objeto vacío
+      const cuerpo = await respuesta.json().catch(() => ({}));
+      return { ok: respuesta.ok, datos: cuerpo };
+    }
+
+    // Lee la sesión guardada en el navegador. Devuelve el usuario
+    // (correo y rol) si hay sesión, o null si no la hay.
+    function leerSesion() {
+      try {
+        const token = localStorage.getItem('vc_token');
+        const usuario = JSON.parse(localStorage.getItem('vc_usuario'));
+        return token && usuario ? usuario : null;
+      } catch (error) {
+        return null; // si los datos guardados están dañados, se ignoran
+      }
+    }
+
+    // Cambia los botones de la barra superior según haya sesión o no:
+    // con sesión, "Iniciar sesión" pasa a decir "Mi sesión" y se esconde "Registrarse"
+    function actualizarBarra() {
+      const hayUsuario = leerSesion() !== null;
+      btnBarraLogin.textContent = hayUsuario ? 'Mi sesión' : 'Iniciar sesión';
+      btnBarraRegistro.classList.toggle('oculto', hayUsuario);
+    }
+
+    // Muestra la pantalla de bienvenida con los datos del usuario
+    function mostrarBienvenida(usuario) {
+      document.getElementById('bienvenida-correo').textContent = usuario.correo;
+      // Pone la primera letra del rol en mayúscula (administrador -> Administrador)
+      const rolLegible = usuario.rol.charAt(0).toUpperCase() + usuario.rol.slice(1);
+      document.getElementById('bienvenida-rol').textContent = rolLegible;
+      vistaAcceso.classList.add('oculto');
+      vistaBienvenida.classList.remove('oculto');
+      
+    }
+
+    // ===============================================================
+    // 3. ABRIR Y CERRAR LA VENTANA EMERGENTE
+    // ===============================================================
+
+    // Abre la ventana. "pestana" indica si empieza en 'login' o 'registro'.
+    // Si ya hay una sesión iniciada, muestra directamente la bienvenida.
+    function abrirModal(pestana) {
+      const usuario = leerSesion();
+      if (usuario) {
+        window.location.href = 'inicio.html';
+return;
+      } else {
+        vistaBienvenida.classList.add('oculto');
+        vistaAcceso.classList.remove('oculto');
+        cambiarPestana(pestana);
+      }
+      modal.classList.add('visible');
+      modal.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden'; // evita que la página de atrás se mueva
+
+      // Pone el cursor en el primer campo del formulario visible
+      setTimeout(() => {
+        const campo = document.querySelector('#vista-acceso form:not(.oculto) input');
+        if (campo && !vistaAcceso.classList.contains('oculto')) campo.focus();
+      }, 60);
+    }
+
+    function cerrarModal() {
+      modal.classList.remove('visible');
+      modal.setAttribute('aria-hidden', 'true');
+      document.body.style.overflow = '';
+    }
+
+    // Todos los botones con data-abrir="login" o data-abrir="registro"
+    // (barra superior, bloque de bienvenida y banda final) abren la ventana
+    document.querySelectorAll('[data-abrir]').forEach((boton) => {
+      boton.addEventListener('click', () => abrirModal(boton.dataset.abrir));
+    });
+
+    // La ventana se cierra con la X, tocando fuera de ella o con la tecla Esc
+    document.getElementById('btn-cerrar').addEventListener('click', cerrarModal);
+    modal.addEventListener('click', (evento) => {
+      if (evento.target === modal) cerrarModal();
+    });
+    document.addEventListener('keydown', (evento) => {
+      if (evento.key === 'Escape' && modal.classList.contains('visible')) cerrarModal();
+    });
+
+    // ===============================================================
+    // 4. PESTAÑAS Y BOTONES "MOSTRAR / OCULTAR" CONTRASEÑA
+    // ===============================================================
+    tabLogin.addEventListener('click', () => cambiarPestana('login'));
+    tabRegistro.addEventListener('click', () => cambiarPestana('registro'));
+
+    // Cada botón "Mostrar" alterna el campo entre texto visible y puntos
+    document.querySelectorAll('.btn-ojo').forEach((boton) => {
+      boton.addEventListener('click', () => {
+        const campo = document.getElementById(boton.dataset.objetivo);
+        const estabaOculta = campo.type === 'password';
+        campo.type = estabaOculta ? 'text' : 'password';
+        boton.textContent = estabaOculta ? 'Ocultar' : 'Mostrar';
+      });
+    });
+
+    // ===============================================================
+    // 5. INICIAR SESIÓN
+    // Cuando se envía el formulario, manda correo y contraseña al
+    // servidor. Si son correctos, guarda el token y da la bienvenida.
+    // Si no, muestra el mensaje de error que mande el servidor.
+    // ===============================================================
+    formLogin.addEventListener('submit', async (evento) => {
+      evento.preventDefault(); // evita que la página se recargue
+      ocultarMensaje();
+
+      const boton = document.getElementById('btn-login');
+      boton.disabled = true;
+      boton.textContent = 'Entrando...';
+
+      try {
+        const { ok, datos } = await enviar('/api/auth/login', {
+          correo: document.getElementById('login-correo').value,
+          password: document.getElementById('login-password').value
+        });
+
+        if (ok) {
+          // Guarda el "pase de entrada" en el navegador para usarlo
+          // después en las demás pantallas de la app
+          localStorage.setItem('vc_token', datos.token);
+          localStorage.setItem('vc_usuario', JSON.stringify(datos.usuario));
+          formLogin.reset();
+          actualizarBarra();
+          // Más adelante, aquí en vez de mostrar la bienvenida
+          // redirigiremos a la pantalla principal de la app.
+          window.location.href = 'inicio.html';
+        } else {
+          mostrarMensaje(datos.mensaje || 'No se pudo iniciar sesión', 'error');
+        }
+      } catch (error) {
+        mostrarMensaje('No se pudo conectar con el servidor', 'error');
+      } finally {
+        boton.disabled = false;
+        boton.textContent = 'Entrar';
+      }
+    });
+
+    // ===============================================================
+    // 6. CREAR CUENTA
+    // Envía correo, contraseña y rol. Si sale bien, pasa a la pestaña
+    // de login con el correo ya escrito para que solo pongas la clave.
+    // ===============================================================
+    formRegistro.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      ocultarMensaje();
+
+      const boton = document.getElementById('btn-registro');
+      boton.disabled = true;
+      boton.textContent = 'Creando cuenta...';
+
+      try {
+        const correo = document.getElementById('registro-correo').value;
+        const { ok, datos } = await enviar('/api/auth/registro', {
+          correo: correo,
+          password: document.getElementById('registro-password').value,
+          rol: document.getElementById('registro-rol').value
+        });
+
+        if (ok) {
+          formRegistro.reset();
+          cambiarPestana('login');
+          document.getElementById('login-correo').value = correo.trim();
+          mostrarMensaje('Cuenta creada. Ya puedes iniciar sesión.', 'exito');
+        } else {
+          mostrarMensaje(datos.mensaje || 'No se pudo crear la cuenta', 'error');
+        }
+      } catch (error) {
+        mostrarMensaje('No se pudo conectar con el servidor', 'error');
+      } finally {
+        boton.disabled = false;
+        boton.textContent = 'Crear cuenta';
+      }
+    });
+
+    // ===============================================================
+    // 7. CERRAR SESIÓN
+    // Borra el pase de entrada guardado y vuelve al formulario de acceso.
+    // ===============================================================
+    document.getElementById('btn-salir').addEventListener('click', () => {
+      localStorage.removeItem('vc_token');
+      localStorage.removeItem('vc_usuario');
+      vistaBienvenida.classList.add('oculto');
+      vistaAcceso.classList.remove('oculto');
+      cambiarPestana('login');
+      actualizarBarra();
+    });
+
+    // ===============================================================
+    // 8. AL ABRIR LA PÁGINA
+    // Ajusta los botones de la barra según haya o no una sesión guardada.
+    // ===============================================================
+    actualizarBarra();
+  </script>
+</body>
+</html>

@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<!--
+  =====================================================================
+  VetConnect - Pantalla de veterinarios (HU-2 y HU-9)
+  Archivo: frontend/veterinarios.html
+
+  Qué hace este archivo:
+  Es la pantalla para manejar al personal de la veterinaria:
+    - Ver la lista de veterinarios con su estado (Activo / Inhabilitado)
+    - Registrar un veterinario nuevo con su horario de servicio (HU-2)
+    - Editar sus datos y su horario (HU-9)
+    - Inhabilitarlo o volver a habilitarlo, sin borrar su historial (HU-9)
+
+  Se conecta a las rutas /api/veterinarios del servidor, enviando el
+  "pase de entrada" (token) que se guardó al iniciar sesión.
+  Los estilos están en css/estilos.css.
+  =====================================================================
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <!-- Hace que la página se adapte al ancho del celular -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VetConnect - Veterinarios</title>
+
+  <!-- Tipografías: Poppins para títulos e Inter para el resto.
+       Necesitan internet; si no cargan, se usa la letra del sistema. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+
+  <!-- Estilos compartidos de todas las pantallas internas -->
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+
+<body>
+
+  <!-- ===============================================================
+       DIBUJO DE LA HUELLA (se usa como ícono de Mascotas y del logo)
+       Se define una sola vez aquí. No se ve por sí solo.
+       =============================================================== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="huella" viewBox="0 0 64 64">
+      <ellipse cx="12" cy="29" rx="6" ry="8.5" transform="rotate(-22 12 29)"/>
+      <ellipse cx="25" cy="15" rx="6.5" ry="9" transform="rotate(-8 25 15)"/>
+      <ellipse cx="39" cy="15" rx="6.5" ry="9" transform="rotate(8 39 15)"/>
+      <ellipse cx="52" cy="29" rx="6" ry="8.5" transform="rotate(22 52 29)"/>
+      <path d="M32 31c-9 0-18 9-18 18 0 6 4.5 9 10 9 3 0 5.5-1.5 8-1.5s5 1.5 8 1.5c5.5 0 10-3 10-9 0-9-9-18-18-18z"/>
+    </symbol>
+  </svg>
+
+  <div class="app">
+
+    <!-- Huellitas decorativas de la parte de arriba (solo adorno) -->
+    <div class="fondo-huellas" aria-hidden="true"><i></i><i></i><i></i></div>
+
+    <!-- =============================================================
+         MENÚ PRINCIPAL (el mismo de la pantalla de inicio)
+         Aquí la opción marcada como "activa" es Veterinarios.
+         ============================================================= -->
+    <nav class="menu-lateral" id="menu-lateral" aria-label="Menú principal">
+
+      <div class="menu-marca">
+        <svg class="icono icono-relleno" style="width:30px;height:30px" viewBox="0 0 64 64"><use href="#huella"/></svg>
+        VetConnect
+      </div>
+
+      <ul class="menu-lista">
+        <li>
+          <a href="inicio.html">
+            <svg class="icono" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            Inicio
+          </a>
+        </li>
+        <li>
+          <a href="#" data-pendiente>
+            <svg class="icono icono-relleno" viewBox="0 0 64 64"><use href="#huella"/></svg>
+            Mascotas
+          </a>
+        </li>
+        <li>
+          <a href="#" data-pendiente>
+            <svg class="icono" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg>
+            Historias clínicas
+          </a>
+        </li>
+        <li>
+          <a href="#" data-pendiente>
+            <svg class="icono" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg>
+            Citas
+          </a>
+        </li>
+        <li>
+          <a href="#" data-pendiente>
+            <svg class="icono" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            Recordatorios
+          </a>
+        </li>
+        <li>
+          <a href="#" data-pendiente>
+            <svg class="icono" viewBox="0 0 24 24"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+            Inventario
+          </a>
+        </li>
+        <li>
+          <a href="veterinarios.html" class="activa">
+            <svg class="icono" viewBox="0 0 24 24"><path d="M11 2v2M5 2v2"/><path d="M5 3H4a2 2 0 0 0-2 2v4a6 6 0 0 0 12 0V5a2 2 0 0 0-2-2h-1"/><path d="M8 15a6 6 0 0 0 12 0v-3"/><circle cx="20" cy="10" r="2"/></svg>
+            Veterinarios
+          </a>
+        </li>
+      </ul>
+
+      <!-- Espacio libre del menú lateral con huellitas (solo computador) -->
+      <div class="menu-huellas" aria-hidden="true"><i></i><i></i></div>
+
+      <button type="button" class="menu-salir" id="btn-salir">
+        <svg class="icono" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+        Cerrar sesión
+      </button>
+    </nav>
+
+    <!-- Capa oscura detrás del menú emergente del celular -->
+    <div class="velo" id="velo"></div>
+
+    <!-- =============================================================
+         CONTENIDO DE LA PANTALLA
+         ============================================================= -->
+    <main class="contenido">
+
+      <header class="encabezado-pagina">
+        <h1>Veterinarios</h1>
+        <p>Registra y administra al personal de la veterinaria</p>
+      </header>
+
+      <!-- Botón para registrar un veterinario nuevo -->
+      <div class="barra-acciones">
+        <button type="button" class="btn btn-oscuro" id="btn-nuevo">+ Nuevo veterinario</button>
+      </div>
+
+      <!-- Lista de veterinarios. El JavaScript la llena al cargar la página. -->
+      <section class="tarjeta-app" aria-label="Lista de veterinarios">
+        <div id="lista-vets">
+          <div class="vacio">Cargando veterinarios...</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- =============================================================
+         BARRA INFERIOR DEL CELULAR (menú, inicio y perfil)
+         En computador no se ve.
+         ============================================================= -->
+    <div class="barra-movil">
+      <button type="button" id="btn-menu" aria-label="Abrir menú" aria-expanded="false">
+        <svg class="icono" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <a href="inicio.html" aria-label="Inicio">
+        <svg class="icono" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+      </a>
+      <a href="#" data-pendiente aria-label="Perfil">
+        <svg class="icono" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.7a5 5 0 0 1 10 0"/></svg>
+      </a>
+    </div>
+
+    <!-- =============================================================
+         VENTANA: REGISTRAR / EDITAR VETERINARIO
+         Es la misma ventana para las dos cosas. El título y los datos
+         cambian según se use para registrar o para editar.
+         ============================================================= -->
+    <div class="modal-fondo oculto" id="modal-vet">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-vet-titulo">
+        <h2 id="modal-vet-titulo">Nuevo veterinario</h2>
+
+        <!-- Aquí aparecen los errores que mande el servidor
+             (por ejemplo, "Falta completar: tarjeta profesional") -->
+        <div id="vet-mensaje" class="mensaje error oculto" role="alert"></div>
+
+        <!-- "novalidate" apaga los avisos del navegador para que se vean
+             los mensajes en español que manda nuestro servidor -->
+        <form id="form-vet" novalidate>
+
+          <div class="campo">
+            <label for="vet-nombre">Nombre completo *</label>
+            <input type="text" id="vet-nombre" placeholder="Nombre y apellidos" autocomplete="off">
+          </div>
+
+          <div class="fila-campos">
+            <div class="campo">
+              <label for="vet-documento">Número de documento *</label>
+              <input type="text" id="vet-documento" inputmode="numeric" placeholder="Cédula" autocomplete="off">
+            </div>
+            <div class="campo">
+              <label for="vet-tarjeta">Tarjeta profesional *</label>
+              <input type="text" id="vet-tarjeta" placeholder="Número de tarjeta" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="campo">
+            <label for="vet-especialidad">Especialidad *</label>
+            <input type="text" id="vet-especialidad" placeholder="Ej: Medicina general" autocomplete="off">
+          </div>
+
+          <div class="fila-campos">
+            <div class="campo">
+              <label for="vet-correo">Correo electrónico</label>
+              <input type="email" id="vet-correo" placeholder="Opcional" autocomplete="off">
+            </div>
+            <div class="campo">
+              <label for="vet-telefono">Teléfono</label>
+              <input type="tel" id="vet-telefono" inputmode="tel" placeholder="Opcional" autocomplete="off">
+            </div>
+          </div>
+
+          <!-- Horario de servicio: una fila por cada día que atiende.
+               Las filas se agregan y se quitan con JavaScript. -->
+          <p class="titulo-tarjeta">Horario de servicio *</p>
+          <div id="vet-horarios"></div>
+          <button type="button" class="btn btn-secundario btn-chico" id="btn-agregar-horario">+ Agregar horario</button>
+
+          <div class="modal-botones">
+            <button type="button" class="btn btn-secundario" id="btn-cancelar-vet">Cancelar</button>
+            <button type="submit" class="btn btn-principal" id="btn-guardar-vet">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- =============================================================
+         VENTANA: CONFIRMAR INHABILITACIÓN
+         Pregunta antes de inhabilitar a un veterinario.
+         ============================================================= -->
+    <div class="modal-fondo oculto" id="modal-confirmar">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmar-titulo">
+        <h2 id="confirmar-titulo">Inhabilitar veterinario</h2>
+        <p id="confirmar-texto" style="font-size:15px; line-height:1.5; color:var(--gris);"></p>
+        <div class="modal-botones">
+          <button type="button" class="btn btn-secundario" id="btn-confirmar-no">Cancelar</button>
+          <button type="button" class="btn btn-peligro" id="btn-confirmar-si">Inhabilitar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Aviso flotante breve -->
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <script>
+    // ===============================================================
+    // 1. REVISAR QUE HAYA UNA SESIÓN INICIADA
+    // Lee del navegador el "pase de entrada" que guardó el login.
+    // Si no hay, devuelve a la persona a la página de inicio.
+    // ===============================================================
+    function leerSesion() {
+      try {
+        const token = localStorage.getItem('vc_token');
+        const usuario = JSON.parse(localStorage.getItem('vc_usuario'));
+        return token && usuario ? usuario : null;
+      } catch (error) {
+        return null; // si los datos guardados están dañados, se ignoran
+      }
+    }
+
+    if (!leerSesion()) {
+      window.location.replace('index.html');
+    }
+
+    // ===============================================================
+    // 2. DATOS Y ELEMENTOS DE LA PÁGINA
+    // ===============================================================
+    const DIAS = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    const DIAS_CORTOS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+
+    let veterinarios = [];   // la lista que llega del servidor
+    let editandoId = null;   // id del veterinario que se está editando (null = registrando uno nuevo)
+    let vetPorInhabilitar = null; // veterinario que espera confirmación
+
+    const menu = document.getElementById('menu-lateral');
+    const velo = document.getElementById('velo');
+    const btnMenu = document.getElementById('btn-menu');
+    const toast = document.getElementById('toast');
+    const listaVets = document.getElementById('lista-vets');
+    const modalVet = document.getElementById('modal-vet');
+    const modalConfirmar = document.getElementById('modal-confirmar');
+    const formVet = document.getElementById('form-vet');
+    const cajaMensajeVet = document.getElementById('vet-mensaje');
+    const contenedorHorarios = document.getElementById('vet-horarios');
+
+    // ===============================================================
+    // 3. FUNCIONES DE AYUDA
+    // ===============================================================
+
+    // Convierte texto "peligroso" en texto seguro antes de mostrarlo en
+    // la página (por ejemplo, si alguien escribe < o > en un nombre).
+    function escapar(texto) {
+      return String(texto ?? '').replace(/[&<>"']/g, (c) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[c]));
+    }
+
+    // Aviso flotante breve
+    let temporizadorAviso;
+    function mostrarAviso(texto) {
+      toast.textContent = texto;
+      toast.classList.add('visible');
+      clearTimeout(temporizadorAviso);
+      temporizadorAviso = setTimeout(() => toast.classList.remove('visible'), 2600);
+    }
+
+    // Habla con el servidor enviando el token de la sesión.
+    // Devuelve { ok: true/false, datos: lo que respondió el servidor }.
+    // Si el token venció (error 401), cierra la sesión y vuelve al inicio.
+    async function api(url, opciones = {}) {
+      const respuesta = await fetch(url, {
+        ...opciones,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + localStorage.getItem('vc_token')
+        }
+      });
+
+      if (respuesta.status === 401) {
+        localStorage.removeItem('vc_token');
+        localStorage.removeItem('vc_usuario');
+        window.location.replace('index.html');
+        return { ok: false, datos: { mensaje: 'Tu sesión expiró' } };
+      }
+
+      // Si el servidor no responde JSON válido, usamos un objeto vacío
+      const datos = await respuesta.json().catch(() => ({}));
+      return { ok: respuesta.ok, datos };
+    }
+
+    // Abre y cierra ventanas emergentes (y bloquea el movimiento de la página de atrás)
+    function abrirVentana(ventana) {
+      ventana.classList.remove('oculto');
+      document.body.style.overflow = 'hidden';
+    }
+    function cerrarVentana(ventana) {
+      ventana.classList.add('oculto');
+      document.body.style.overflow = '';
+    }
+
+    // ===============================================================
+    // 4. LISTA DE VETERINARIOS
+    // Pide la lista al servidor y la dibuja en pantalla.
+    // ===============================================================
+    async function cargarVeterinarios() {
+      try {
+        const { ok, datos } = await api('/api/veterinarios');
+        if (!ok) {
+          listaVets.innerHTML = '<div class="vacio">' + escapar(datos.mensaje || 'No se pudo cargar la lista') + '</div>';
+          return;
+        }
+        veterinarios = datos;
+        dibujarLista();
+      } catch (error) {
+        listaVets.innerHTML = '<div class="vacio">No se pudo conectar con el servidor</div>';
+      }
+    }
+
+    function dibujarLista() {
+      // Si no hay veterinarios, muestra un mensaje que invita a registrar el primero
+      if (veterinarios.length === 0) {
+        listaVets.innerHTML =
+          '<div class="vacio">Aún no hay veterinarios registrados.<br>' +
+          'Toca «Nuevo veterinario» para agregar el primero.</div>';
+        return;
+      }
+
+      listaVets.innerHTML = veterinarios.map((v) => {
+        // Horario en una sola línea: "Lun 08:00–12:00 · Mié 14:00–18:00"
+        const horario = v.horarios
+          .map((h) => `${DIAS_CORTOS[h.dia_semana]} ${h.hora_inicio}–${h.hora_fin}`)
+          .join(' · ');
+
+        // Contacto (correo y teléfono), solo si existen
+        const contacto = [v.correo, v.telefono].filter(Boolean).map(escapar).join(' · ');
+
+        return `
+          <div class="lista-item">
+            <div>
+              <h3>
+                ${escapar(v.nombre_completo)}
+                <span class="insignia ${v.activo ? 'activo' : 'inactivo'}">${v.activo ? 'Activo' : 'Inhabilitado'}</span>
+              </h3>
+              <p class="detalle">
+                ${escapar(v.especialidad)}<br>
+                Documento: ${escapar(v.documento)} · Tarjeta profesional: ${escapar(v.tarjeta_profesional)}<br>
+                ${contacto ? contacto + '<br>' : ''}
+                Horario: ${escapar(horario)}
+              </p>
+            </div>
+            <div class="acciones">
+              <button type="button" class="btn btn-secundario btn-chico" data-accion="editar" data-id="${v.id}">Editar</button>
+              <button type="button" class="btn ${v.activo ? 'btn-peligro' : 'btn-principal'} btn-chico" data-accion="estado" data-id="${v.id}">
+                ${v.activo ? 'Inhabilitar' : 'Habilitar'}
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    // Un solo "oyente" para todos los botones de la lista: mira cuál se
+    // tocó (Editar o Inhabilitar/Habilitar) y de qué veterinario.
+    listaVets.addEventListener('click', (evento) => {
+      const boton = evento.target.closest('button[data-accion]');
+      if (!boton) return;
+
+      const vet = veterinarios.find((v) => v.id === Number(boton.dataset.id));
+      if (!vet) return;
+
+      if (boton.dataset.accion === 'editar') {
+        abrirFormulario(vet);
+      } else if (vet.activo) {
+        pedirConfirmacion(vet);       // inhabilitar pide confirmación
+      } else {
+        cambiarEstado(vet, true);     // habilitar de nuevo no la necesita
+      }
+    });
+
+    // ===============================================================
+    // 5. HORARIOS DENTRO DEL FORMULARIO
+    // Cada fila tiene el día, la hora de inicio, la de fin y un botón
+    // para quitarla.
+    // ===============================================================
+    function agregarFilaHorario(h = { dia_semana: 1, hora_inicio: '', hora_fin: '' }) {
+      const opcionesDias = DIAS.slice(1)
+        .map((nombre, i) => `<option value="${i + 1}">${nombre}</option>`)
+        .join('');
+
+      const fila = document.createElement('div');
+      fila.className = 'fila-horario';
+      fila.innerHTML = `
+        <select class="h-dia" aria-label="Día">${opcionesDias}</select>
+        <input type="time" class="h-inicio" aria-label="Hora de inicio" value="${escapar(h.hora_inicio)}">
+        <input type="time" class="h-fin" aria-label="Hora de fin" value="${escapar(h.hora_fin)}">
+        <button type="button" class="btn btn-peligro btn-chico h-quitar">Quitar</button>`;
+
+      fila.querySelector('.h-dia').value = String(h.dia_semana);
+      fila.querySelector('.h-quitar').addEventListener('click', () => fila.remove());
+      contenedorHorarios.appendChild(fila);
+    }
+
+    // Lee todas las filas de horario del formulario. Las filas donde no
+    // se escribió ninguna hora se ignoran.
+    function leerHorarios() {
+      const horarios = [];
+      contenedorHorarios.querySelectorAll('.fila-horario').forEach((fila) => {
+        const inicio = fila.querySelector('.h-inicio').value;
+        const fin = fila.querySelector('.h-fin').value;
+        if (!inicio && !fin) return;
+        horarios.push({
+          dia_semana: Number(fila.querySelector('.h-dia').value),
+          hora_inicio: inicio,
+          hora_fin: fin
+        });
+      });
+      return horarios;
+    }
+
+    document.getElementById('btn-agregar-horario').addEventListener('click', () => agregarFilaHorario());
+
+    // ===============================================================
+    // 6. FORMULARIO DE REGISTRAR / EDITAR
+    // ===============================================================
+
+    // Abre el formulario. Sin parámetro, queda vacío para registrar uno
+    // nuevo. Con un veterinario, se llena con sus datos para editarlo.
+    function abrirFormulario(vet = null) {
+      editandoId = vet ? vet.id : null;
+      document.getElementById('modal-vet-titulo').textContent = vet ? 'Editar veterinario' : 'Nuevo veterinario';
+
+      formVet.reset();
+      contenedorHorarios.innerHTML = '';
+      cajaMensajeVet.classList.add('oculto');
+
+      if (vet) {
+        document.getElementById('vet-nombre').value = vet.nombre_completo;
+        document.getElementById('vet-documento').value = vet.documento;
+        document.getElementById('vet-tarjeta').value = vet.tarjeta_profesional;
+        document.getElementById('vet-especialidad').value = vet.especialidad;
+        document.getElementById('vet-correo').value = vet.correo || '';
+        document.getElementById('vet-telefono').value = vet.telefono || '';
+      }
+
+      // Una fila por cada horario guardado, o una fila vacía si es nuevo
+      if (vet && vet.horarios.length > 0) {
+        vet.horarios.forEach((h) => agregarFilaHorario(h));
+      } else {
+        agregarFilaHorario();
+      }
+
+      abrirVentana(modalVet);
+      setTimeout(() => document.getElementById('vet-nombre').focus(), 60);
+    }
+
+    function cerrarFormulario() {
+      cerrarVentana(modalVet);
+    }
+
+    document.getElementById('btn-nuevo').addEventListener('click', () => abrirFormulario());
+    document.getElementById('btn-cancelar-vet').addEventListener('click', cerrarFormulario);
+
+    // Al enviar el formulario: manda los datos al servidor. Si es un
+    // veterinario nuevo usa POST (crear); si se está editando, PUT (reemplazar).
+    formVet.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      cajaMensajeVet.classList.add('oculto');
+
+      const boton = document.getElementById('btn-guardar-vet');
+      boton.disabled = true;
+      boton.textContent = 'Guardando...';
+
+      const datosFormulario = {
+        nombre_completo: document.getElementById('vet-nombre').value,
+        documento: document.getElementById('vet-documento').value,
+        tarjeta_profesional: document.getElementById('vet-tarjeta').value,
+        especialidad: document.getElementById('vet-especialidad').value,
+        correo: document.getElementById('vet-correo').value,
+        telefono: document.getElementById('vet-telefono').value,
+        horarios: leerHorarios()
+      };
+
+      try {
+        const editando = editandoId !== null;
+        const { ok, datos } = await api(
+          editando ? '/api/veterinarios/' + editandoId : '/api/veterinarios',
+          { method: editando ? 'PUT' : 'POST', body: JSON.stringify(datosFormulario) }
+        );
+
+        if (ok) {
+          cerrarFormulario();
+          mostrarAviso(datos.mensaje);
+          await cargarVeterinarios(); // refresca la lista para que aparezca el cambio
+        } else {
+          // Muestra el mensaje del servidor (por ejemplo, qué campo falta)
+          cajaMensajeVet.textContent = datos.mensaje || 'No se pudo guardar el veterinario';
+          cajaMensajeVet.classList.remove('oculto');
+          cajaMensajeVet.scrollIntoView({ block: 'nearest' });
+        }
+      } catch (error) {
+        cajaMensajeVet.textContent = 'No se pudo conectar con el servidor';
+        cajaMensajeVet.classList.remove('oculto');
+      } finally {
+        boton.disabled = false;
+        boton.textContent = 'Guardar';
+      }
+    });
+
+    // ===============================================================
+    // 7. INHABILITAR Y HABILITAR
+    // Inhabilitar pide confirmación. No se borra nada: el veterinario
+    // sigue en la lista, solo cambia su estado.
+    // ===============================================================
+    function pedirConfirmacion(vet) {
+      vetPorInhabilitar = vet;
+      document.getElementById('confirmar-texto').textContent =
+        '¿Quieres inhabilitar a ' + vet.nombre_completo + '? Su información y su historial se conservan, ' +
+        'pero ya no aparecerá para agendar citas ni registrar historias clínicas. ' +
+        'Podrás habilitarlo de nuevo cuando quieras.';
+      abrirVentana(modalConfirmar);
+    }
+
+    async function cambiarEstado(vet, activo) {
+      try {
+        const { ok, datos } = await api('/api/veterinarios/' + vet.id + '/estado', {
+          method: 'PATCH',
+          body: JSON.stringify({ activo })
+        });
+        mostrarAviso(ok ? datos.mensaje : (datos.mensaje || 'No se pudo cambiar el estado'));
+        if (ok) await cargarVeterinarios();
+      } catch (error) {
+        mostrarAviso('No se pudo conectar con el servidor');
+      }
+    }
+
+    document.getElementById('btn-confirmar-no').addEventListener('click', () => {
+      vetPorInhabilitar = null;
+      cerrarVentana(modalConfirmar);
+    });
+
+    document.getElementById('btn-confirmar-si').addEventListener('click', async () => {
+      const vet = vetPorInhabilitar;
+      vetPorInhabilitar = null;
+      cerrarVentana(modalConfirmar);
+      if (vet) await cambiarEstado(vet, false);
+    });
+
+    // Las ventanas también se cierran tocando fuera de ellas o con la tecla Esc
+    modalVet.addEventListener('click', (evento) => {
+      if (evento.target === modalVet) cerrarFormulario();
+    });
+    modalConfirmar.addEventListener('click', (evento) => {
+      if (evento.target === modalConfirmar) {
+        vetPorInhabilitar = null;
+        cerrarVentana(modalConfirmar);
+      }
+    });
+
+    // ===============================================================
+    // 8. MENÚ EMERGENTE DEL CELULAR
+    // El botón de la izquierda de la barra inferior abre y cierra el menú.
+    // También se cierra tocando fuera de él o con la tecla Esc.
+    // (En computador el menú siempre está visible y esto no se nota.)
+    // ===============================================================
+    function abrirMenu() {
+      menu.classList.add('abierto');
+      velo.classList.add('visible');
+      btnMenu.setAttribute('aria-expanded', 'true');
+    }
+
+    function cerrarMenu() {
+      menu.classList.remove('abierto');
+      velo.classList.remove('visible');
+      btnMenu.setAttribute('aria-expanded', 'false');
+    }
+
+    btnMenu.addEventListener('click', () => {
+      if (menu.classList.contains('abierto')) cerrarMenu();
+      else abrirMenu();
+    });
+    velo.addEventListener('click', cerrarMenu);
+
+    document.addEventListener('keydown', (evento) => {
+      if (evento.key !== 'Escape') return;
+      cerrarMenu();
+      if (!modalVet.classList.contains('oculto')) cerrarFormulario();
+      if (!modalConfirmar.classList.contains('oculto')) {
+        vetPorInhabilitar = null;
+        cerrarVentana(modalConfirmar);
+      }
+    });
+
+    // ===============================================================
+    // 9. SECCIONES QUE TODAVÍA NO ESTÁN LISTAS
+    // Los enlaces marcados con data-pendiente muestran un aviso breve
+    // en vez de abrir una página que no existe.
+    // ===============================================================
+    document.querySelectorAll('[data-pendiente]').forEach((enlace) => {
+      enlace.addEventListener('click', (evento) => {
+        evento.preventDefault();
+        cerrarMenu();
+        mostrarAviso('Esta sección estará disponible pronto');
+      });
+    });
+
+    // ===============================================================
+    // 10. CERRAR SESIÓN
+    // Borra el pase de entrada guardado y vuelve a la página de inicio.
+    // ===============================================================
+    document.getElementById('btn-salir').addEventListener('click', () => {
+      localStorage.removeItem('vc_token');
+      localStorage.removeItem('vc_usuario');
+      window.location.replace('index.html');
+    });
+
+    // ===============================================================
+    // 11. AL ABRIR LA PÁGINA
+    // Carga la lista de veterinarios (solo si hay sesión).
+    // ===============================================================
+    if (leerSesion()) {
+      cargarVeterinarios();
+    }
+  </script>
+</body>
+</html>
