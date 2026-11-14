@@ -15,8 +15,8 @@
 
    Las huellitas decorativas van SOLO en zonas vacías (arriba de cada
    pantalla, en el espacio libre del menú lateral, en las listas vacías
-   y en la esquina de las ventanas emergentes), muy suaves y nunca
-   detrás de textos importantes ni de formularios.
+   y dentro de las ventanas emergentes), muy suaves y nunca detrás de
+   textos importantes ni de formularios.
    ===================================================================== */
 
 
@@ -116,7 +116,7 @@ body {
 
 /* Franja de huellas de la parte de arriba de cada pantalla.
    En celular son blancas sobre el verde; en computador, verdes sobre
-   el fondo claro (ver sección 12). */
+   el fondo claro (ver sección 14). */
 .fondo-huellas {
   position: absolute;
   top: 0;
@@ -494,7 +494,91 @@ body {
 
 
 /* ---------------------------------------------------------------------
-   10. MENSAJES (errores y confirmaciones)
+   10. PESTAÑAS Y BUSCADOR
+   - .pestanas: selector de dos o más opciones (por ejemplo, Activos /
+     Inhabilitados). La opción elegida lleva la clase "activa".
+   - .buscador: caja de búsqueda redondeada con lupa y botón para borrar.
+   - .contador: texto pequeño con el número de resultados.
+   --------------------------------------------------------------------- */
+.pestanas {
+  display: flex;
+  margin-bottom: 14px;
+  padding: 4px;
+  background: var(--verde-claro);
+  border-radius: 14px;
+}
+.pestanas button {
+  flex: 1;
+  padding: 11px 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gris);
+  background: transparent;
+  border: none;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.pestanas button.activa {
+  color: var(--verde-oscuro);
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.buscador { position: relative; }
+.buscador .icono {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  width: 18px;
+  height: 18px;
+  color: var(--gris);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.buscador input {
+  width: 100%;
+  height: 48px;
+  padding: 0 46px 0 44px;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--texto);
+  background: #ffffff;
+  border: 1.5px solid var(--borde);
+  border-radius: 999px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.buscador input:focus {
+  border-color: var(--verde);
+  box-shadow: 0 0 0 4px rgba(19, 169, 89, 0.15);
+}
+/* Se esconde la "x" que trae el navegador, porque usamos la nuestra */
+.buscador input::-webkit-search-cancel-button { display: none; }
+
+.buscador-limpiar {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--verde-oscuro);
+  background: var(--verde-claro);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.buscador-limpiar:hover { background: #d2f0df; }
+
+.contador { margin: 10px 4px 0; font-size: 13px; color: var(--gris); }
+
+
+/* ---------------------------------------------------------------------
+   11. MENSAJES (errores y confirmaciones)
    --------------------------------------------------------------------- */
 .mensaje {
   margin-bottom: 14px;
@@ -508,7 +592,7 @@ body {
 
 
 /* ---------------------------------------------------------------------
-   11. LISTAS (veterinarios, mascotas, citas, etc.)
+   12. LISTAS (veterinarios, mascotas, citas, etc.)
    Cada elemento tiene un título, detalles y botones de acción.
    --------------------------------------------------------------------- */
 .lista-item {
@@ -553,6 +637,7 @@ body {
   padding: 28px 16px;
   text-align: center;
   font-size: 14px;
+  line-height: 1.5;
   color: var(--gris);
 }
 .vacio::before {
@@ -565,11 +650,14 @@ body {
 
 
 /* ---------------------------------------------------------------------
-   12. VENTANA EMERGENTE (MODAL)
+   13. VENTANA EMERGENTE (MODAL)
    Se usa para los formularios de registrar y editar.
    En celular sube desde abajo; en computador aparece en el centro.
-   La huellita va en la esquina de abajo, muy suave, y los campos
-   siempre quedan por encima.
+
+   Sobre las barras grises: la huellita decorativa va DENTRO de la
+   ventana (sin salirse por los bordes) y el desplazamiento horizontal
+   está desactivado. Así solo aparece una barra delgada y verde a la
+   derecha cuando el contenido no cabe en pantalla, y nunca la de abajo.
    --------------------------------------------------------------------- */
 .modal-fondo {
   position: fixed;
@@ -586,18 +674,21 @@ body {
   max-width: 580px;
   max-height: 92vh;
   padding: 24px 20px;
+  overflow-x: hidden;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b9e3c9 transparent;
   background: #ffffff;
   border-radius: 22px 22px 0 0;
 }
 .modal > * { position: relative; z-index: 1; }
 .modal::after {
   position: absolute;
-  right: -26px;
-  bottom: -26px;
+  right: 18px;
+  bottom: 18px;
   z-index: 0;
-  width: 130px;
-  height: 130px;
+  width: 110px;
+  height: 110px;
   color: var(--verde);
   opacity: 0.07;
   transform: rotate(-16deg);
@@ -620,7 +711,7 @@ body {
 
 
 /* ---------------------------------------------------------------------
-   13. PANTALLAS DE COMPUTADOR (900px de ancho o más)
+   14. PANTALLAS DE COMPUTADOR (900px de ancho o más)
    Todo lo que cambia respecto al celular: menú lateral fijo, fondo
    claro, títulos oscuros, huellas verdes, tarjetas de resumen grandes
    y sin barra flotante.

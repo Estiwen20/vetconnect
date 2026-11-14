@@ -6,7 +6,9 @@
 
   Qué hace este archivo:
   Es la pantalla para manejar al personal de la veterinaria:
-    - Ver la lista de veterinarios con su estado (Activo / Inhabilitado)
+    - Ver la lista separada en dos pestañas: Activos e Inhabilitados
+    - Buscar veterinarios por nombre, documento, tarjeta profesional,
+      especialidad, correo o teléfono
     - Registrar un veterinario nuevo con su horario de servicio (HU-2)
     - Editar sus datos y su horario (HU-9)
     - Inhabilitarlo o volver a habilitarlo, sin borrar su historial (HU-9)
@@ -137,8 +139,26 @@
         <button type="button" class="btn btn-oscuro" id="btn-nuevo">+ Nuevo veterinario</button>
       </div>
 
-      <!-- Lista de veterinarios. El JavaScript la llena al cargar la página. -->
+      <!-- Tarjeta con las pestañas, el buscador y la lista -->
       <section class="tarjeta-app" aria-label="Lista de veterinarios">
+
+        <!-- Pestañas: Activos / Inhabilitados (con el número entre paréntesis) -->
+        <div class="pestanas" role="tablist">
+          <button type="button" role="tab" id="tab-activos" class="activa" aria-selected="true">Activos</button>
+          <button type="button" role="tab" id="tab-inactivos" aria-selected="false">Inhabilitados</button>
+        </div>
+
+        <!-- Buscador: filtra la lista mientras escribes -->
+        <div class="buscador">
+          <svg class="icono" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="buscador" placeholder="Buscar por nombre, documento, especialidad..." autocomplete="off" aria-label="Buscar veterinarios">
+          <button type="button" class="buscador-limpiar oculto" id="btn-limpiar-busqueda" aria-label="Borrar búsqueda">&times;</button>
+        </div>
+
+        <!-- Texto con el número de resultados (solo aparece al buscar) -->
+        <p class="contador oculto" id="contador"></p>
+
+        <!-- Lista de veterinarios. El JavaScript la llena al cargar la página. -->
         <div id="lista-vets">
           <div class="vacio">Cargando veterinarios...</div>
         </div>
@@ -269,15 +289,22 @@
     const DIAS = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
     const DIAS_CORTOS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 
-    let veterinarios = [];   // la lista que llega del servidor
-    let editandoId = null;   // id del veterinario que se está editando (null = registrando uno nuevo)
-    let vetPorInhabilitar = null; // veterinario que espera confirmación
+    let veterinarios = [];         // la lista completa que llega del servidor
+    let editandoId = null;         // id del veterinario que se está editando (null = registrando uno nuevo)
+    let vetPorInhabilitar = null;  // veterinario que espera confirmación
+    let pestanaActual = 'activos'; // pestaña que se está viendo: 'activos' o 'inactivos'
+    let textoBusqueda = '';        // lo que hay escrito en el buscador
 
     const menu = document.getElementById('menu-lateral');
     const velo = document.getElementById('velo');
     const btnMenu = document.getElementById('btn-menu');
     const toast = document.getElementById('toast');
     const listaVets = document.getElementById('lista-vets');
+    const tabActivos = document.getElementById('tab-activos');
+    const tabInactivos = document.getElementById('tab-inactivos');
+    const buscador = document.getElementById('buscador');
+    const btnLimpiar = document.getElementById('btn-limpiar-busqueda');
+    const contador = document.getElementById('contador');
     const modalVet = document.getElementById('modal-vet');
     const modalConfirmar = document.getElementById('modal-confirmar');
     const formVet = document.getElementById('form-vet');
@@ -294,6 +321,16 @@
       return String(texto ?? '').replace(/[&<>"']/g, (c) => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
       }[c]));
+    }
+
+    // Pasa el texto a minúsculas y le quita las tildes, para que al
+    // buscar "gomez" también aparezca "Gómez".
+    function normalizar(texto) {
+      return String(texto ?? '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
     }
 
     // Aviso flotante breve
@@ -357,16 +394,70 @@
       }
     }
 
+    // Dice si un veterinario coincide con lo que se escribió en el buscador.
+    // Revisa nombre, documento, tarjeta profesional, especialidad, correo
+    // y teléfono. Si se escriben varias palabras, deben aparecer todas.
+    function coincide(vet, palabras) {
+      if (palabras.length === 0) return true;
+      const textoVet = normalizar([
+        vet.nombre_completo, vet.documento, vet.tarjeta_profesional,
+        vet.especialidad, vet.correo, vet.telefono
+      ].join(' '));
+      return palabras.every((palabra) => textoVet.includes(palabra));
+    }
+
+    // Dibuja la pestaña elegida, aplicando lo que se escribió en el buscador
     function dibujarLista() {
-      // Si no hay veterinarios, muestra un mensaje que invita a registrar el primero
+      const activos = veterinarios.filter((v) => v.activo);
+      const inactivos = veterinarios.filter((v) => !v.activo);
+
+      // Muestra cuántos hay en cada pestaña
+      tabActivos.textContent = `Activos (${activos.length})`;
+      tabInactivos.textContent = `Inhabilitados (${inactivos.length})`;
+
+      // Si todavía no hay ningún veterinario, invita a registrar el primero
       if (veterinarios.length === 0) {
+        contador.classList.add('oculto');
         listaVets.innerHTML =
           '<div class="vacio">Aún no hay veterinarios registrados.<br>' +
           'Toca «Nuevo veterinario» para agregar el primero.</div>';
         return;
       }
 
-      listaVets.innerHTML = veterinarios.map((v) => {
+      const palabras = normalizar(textoBusqueda).split(/\s+/).filter(Boolean);
+      const deLaPestana = pestanaActual === 'activos' ? activos : inactivos;
+      const deLaOtra = pestanaActual === 'activos' ? inactivos : activos;
+      const resultados = deLaPestana.filter((v) => coincide(v, palabras));
+
+      // Con una búsqueda activa, muestra cuántos resultados hay
+      if (palabras.length > 0) {
+        contador.textContent = `Mostrando ${resultados.length} de ${deLaPestana.length}`;
+        contador.classList.remove('oculto');
+      } else {
+        contador.classList.add('oculto');
+      }
+
+      // Si no hay nada que mostrar, explica por qué
+      if (resultados.length === 0) {
+        let mensaje;
+        if (palabras.length > 0) {
+          mensaje = 'No encontramos veterinarios que coincidan con «' + escapar(textoBusqueda.trim()) + '».';
+          // Avisa si lo que buscan sí está en la otra pestaña
+          const enLaOtra = deLaOtra.filter((v) => coincide(v, palabras)).length;
+          if (enLaOtra > 0) {
+            const nombreOtra = pestanaActual === 'activos' ? 'Inhabilitados' : 'Activos';
+            mensaje += `<br>Hay ${enLaOtra} ${enLaOtra === 1 ? 'coincidencia' : 'coincidencias'} en la pestaña ${nombreOtra}.`;
+          }
+        } else if (pestanaActual === 'activos') {
+          mensaje = 'No hay veterinarios activos en este momento.<br>Los inhabilitados están en la otra pestaña.';
+        } else {
+          mensaje = 'No hay veterinarios inhabilitados.';
+        }
+        listaVets.innerHTML = '<div class="vacio">' + mensaje + '</div>';
+        return;
+      }
+
+      listaVets.innerHTML = resultados.map((v) => {
         // Horario en una sola línea: "Lun 08:00–12:00 · Mié 14:00–18:00"
         const horario = v.horarios
           .map((h) => `${DIAS_CORTOS[h.dia_semana]} ${h.hora_inicio}–${h.hora_fin}`)
@@ -418,7 +509,41 @@
     });
 
     // ===============================================================
-    // 5. HORARIOS DENTRO DEL FORMULARIO
+    // 5. PESTAÑAS Y BUSCADOR
+    // ===============================================================
+
+    // Cambia entre la pestaña de activos y la de inhabilitados
+    function cambiarPestana(cual) {
+      pestanaActual = cual;
+      const esActivos = cual === 'activos';
+      tabActivos.classList.toggle('activa', esActivos);
+      tabInactivos.classList.toggle('activa', !esActivos);
+      tabActivos.setAttribute('aria-selected', String(esActivos));
+      tabInactivos.setAttribute('aria-selected', String(!esActivos));
+      dibujarLista();
+    }
+
+    tabActivos.addEventListener('click', () => cambiarPestana('activos'));
+    tabInactivos.addEventListener('click', () => cambiarPestana('inactivos'));
+
+    // Cada vez que se escribe algo en el buscador, se filtra la lista
+    buscador.addEventListener('input', () => {
+      textoBusqueda = buscador.value;
+      btnLimpiar.classList.toggle('oculto', buscador.value === '');
+      dibujarLista();
+    });
+
+    // El botón "x" borra la búsqueda y deja el cursor listo para escribir otra
+    btnLimpiar.addEventListener('click', () => {
+      buscador.value = '';
+      textoBusqueda = '';
+      btnLimpiar.classList.add('oculto');
+      dibujarLista();
+      buscador.focus();
+    });
+
+    // ===============================================================
+    // 6. HORARIOS DENTRO DEL FORMULARIO
     // Cada fila tiene el día, la hora de inicio, la de fin y un botón
     // para quitarla.
     // ===============================================================
@@ -460,7 +585,7 @@
     document.getElementById('btn-agregar-horario').addEventListener('click', () => agregarFilaHorario());
 
     // ===============================================================
-    // 6. FORMULARIO DE REGISTRAR / EDITAR
+    // 7. FORMULARIO DE REGISTRAR / EDITAR
     // ===============================================================
 
     // Abre el formulario. Sin parámetro, queda vacío para registrar uno
@@ -547,16 +672,16 @@
     });
 
     // ===============================================================
-    // 7. INHABILITAR Y HABILITAR
+    // 8. INHABILITAR Y HABILITAR
     // Inhabilitar pide confirmación. No se borra nada: el veterinario
-    // sigue en la lista, solo cambia su estado.
+    // pasa a la pestaña de Inhabilitados y puede volver a habilitarse.
     // ===============================================================
     function pedirConfirmacion(vet) {
       vetPorInhabilitar = vet;
       document.getElementById('confirmar-texto').textContent =
         '¿Quieres inhabilitar a ' + vet.nombre_completo + '? Su información y su historial se conservan, ' +
         'pero ya no aparecerá para agendar citas ni registrar historias clínicas. ' +
-        'Podrás habilitarlo de nuevo cuando quieras.';
+        'Podrás habilitarlo de nuevo cuando quieras desde la pestaña Inhabilitados.';
       abrirVentana(modalConfirmar);
     }
 
@@ -567,7 +692,7 @@
           body: JSON.stringify({ activo })
         });
         mostrarAviso(ok ? datos.mensaje : (datos.mensaje || 'No se pudo cambiar el estado'));
-        if (ok) await cargarVeterinarios();
+        if (ok) await cargarVeterinarios(); // el veterinario cambia de pestaña
       } catch (error) {
         mostrarAviso('No se pudo conectar con el servidor');
       }
@@ -597,7 +722,7 @@
     });
 
     // ===============================================================
-    // 8. MENÚ EMERGENTE DEL CELULAR
+    // 9. MENÚ EMERGENTE DEL CELULAR
     // El botón de la izquierda de la barra inferior abre y cierra el menú.
     // También se cierra tocando fuera de él o con la tecla Esc.
     // (En computador el menú siempre está visible y esto no se nota.)
@@ -631,7 +756,7 @@
     });
 
     // ===============================================================
-    // 9. SECCIONES QUE TODAVÍA NO ESTÁN LISTAS
+    // 10. SECCIONES QUE TODAVÍA NO ESTÁN LISTAS
     // Los enlaces marcados con data-pendiente muestran un aviso breve
     // en vez de abrir una página que no existe.
     // ===============================================================
@@ -644,7 +769,7 @@
     });
 
     // ===============================================================
-    // 10. CERRAR SESIÓN
+    // 11. CERRAR SESIÓN
     // Borra el pase de entrada guardado y vuelve a la página de inicio.
     // ===============================================================
     document.getElementById('btn-salir').addEventListener('click', () => {
@@ -654,7 +779,7 @@
     });
 
     // ===============================================================
-    // 11. AL ABRIR LA PÁGINA
+    // 12. AL ABRIR LA PÁGINA
     // Carga la lista de veterinarios (solo si hay sesión).
     // ===============================================================
     if (leerSesion()) {

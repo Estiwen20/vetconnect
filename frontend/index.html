@@ -427,7 +427,10 @@
       max-width: 430px;
       max-height: 92vh;
       padding: 34px 28px 28px;
+      overflow-x: hidden;
       overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #b9e3c9 transparent;
       background: #ffffff;
       border-radius: 24px;
       box-shadow: 0 30px 70px rgba(0, 0, 0, 0.3);
@@ -438,7 +441,7 @@
       to   { opacity: 1; transform: none; }
     }
     /* Huella grande y muy suave en la esquina de la ventana */
-    .modal .deco { right: -22px; bottom: -22px; width: 130px; transform: rotate(-16deg); }
+    .modal .deco { right: 16px; bottom: 16px; width: 110px; transform: rotate(-16deg); }
 
     .modal-cerrar {
       position: absolute;
