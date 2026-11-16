@@ -23,6 +23,7 @@ const path = require('path');       // ayuda a armar rutas de carpetas sin error
 const pool = require('./db');
 const rutasAuth = require('./routes/auth');
 const rutasVeterinarios = require('./routes/veterinarios');
+const rutasMascotas = require('./routes/mascotas');
 // 4. Crea la aplicación de Express (el servidor en sí)
 const app = express();
 
@@ -37,13 +38,16 @@ app.use(cors());
 
 // Permite que el servidor entienda los datos que llegan en formato JSON
 // (por ejemplo, cuando un formulario envía correo y contraseña)
-app.use(express.json());
+// El límite es de 2 MB (el normal es 100 KB) porque la foto de la mascota
+// viaja dentro del JSON como texto.
+app.use(express.json({ limit: '2mb' }));
 
 // Le dice al servidor que las pantallas (HTML, CSS, JS) están en la
 // carpeta "frontend", que queda una carpeta arriba de "backend"
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 app.use('/api/auth', rutasAuth);
 app.use('/api/veterinarios', rutasVeterinarios);
+app.use('/api/mascotas', rutasMascotas);
 // ---------------------------------------------------------------------
 // RUTA DE PRUEBA
 // Al entrar a http://localhost:3000/api/salud el servidor intenta

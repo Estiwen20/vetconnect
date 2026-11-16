@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<!--
+  =====================================================================
+  VetConnect - Pantalla de mascotas y propietarios (HU-3)
+  Archivo: frontend/mascotas.html
+
+  Qué hace este archivo:
+  Es la pantalla para manejar a los pacientes de la veterinaria y a sus
+  dueños:
+    - Ver la lista de mascotas con los datos de su propietario
+    - Filtrar por especie (todas, perros o gatos)
+    - Buscar por nombre, raza, señas o datos del propietario
+    - Registrar una mascota nueva junto con su propietario. Si el
+      propietario ya existe (porque ya tiene otra mascota), sus datos
+      se cargan solos al escribir su documento
+    - Editar los datos de la mascota y los de su propietario
+
+  El menú, la barra inferior, el aviso flotante y la revisión de sesión
+  los arma el archivo compartido js/app.js. Se conecta a las rutas
+  /api/mascotas del servidor. Los estilos están en css/estilos.css.
+  =====================================================================
+-->
+<html lang="es" class="vc-carga">
+<head>
+  <meta charset="UTF-8">
+  <!-- Hace que la página se adapte al ancho del celular -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VetConnect - Mascotas</title>
+
+  <!-- Tipografías: Poppins para títulos e Inter para el resto.
+       Necesitan internet; si no cargan, se usa la letra del sistema. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+
+  <!-- Estilos compartidos de todas las pantallas internas -->
+  <link rel="stylesheet" href="css/estilos.css">
+
+  <style>
+    /* Mientras app.js arma el menú, la pantalla se mantiene oculta para que
+       no parpadee ni "salte" al aparecer el menú. app.js quita esta clase
+       en cuanto termina. */
+    html.vc-carga .app { visibility: hidden; }
+
+    /* ---------------------------------------------------------------
+       TARJETA DE MASCOTA
+       Arriba: foto, nombre y especie. Abajo: dos bloques separados,
+       uno con los datos de la mascota y otro con los del propietario.
+       --------------------------------------------------------------- */
+    .mascota-card {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 18px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(20, 60, 40, 0.06);
+    }
+    .mascota-cabecera { display: flex; align-items: center; gap: 14px; }
+    .mascota-titulo { flex: 1; min-width: 0; }
+    .mascota-titulo h3 {
+      margin: 0; font-size: 1.15rem;
+      display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .mascota-sub { margin: 2px 0 0; color: #6b7280; font-size: 0.92rem; }
+
+    /* Círculo de la foto (o la huellita si todavía no tiene foto) */
+    .mascota-foto {
+      width: 64px; height: 64px; flex: none;
+      border-radius: 50%; overflow: hidden;
+      background: #e8f3ec; border: 2px solid #cfe5d6;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .mascota-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .mascota-foto svg { width: 30px; height: 30px; fill: #21704a; opacity: 0.55; }
+    .mascota-foto.grande { width: 96px; height: 96px; }
+    .mascota-foto.grande svg { width: 44px; height: 44px; }
+
+    .mascota-bloques {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px;
+    }
+    .mascota-bloque { background: #f6f8f6; border-radius: 14px; padding: 12px 14px; }
+    .mascota-bloque h4 {
+      margin: 0 0 8px; font-size: 0.78rem; letter-spacing: 0.06em;
+      text-transform: uppercase; color: #21704a;
+    }
+    .mascota-bloque dl { margin: 0; }
+    .mascota-bloque .dato { display: flex; gap: 8px; padding: 4px 0; font-size: 0.92rem; }
+    .mascota-bloque dt { flex: 0 0 100px; color: #6b7280; }
+    .mascota-bloque dd { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; color: #1f2937; }
+    /* La alergia se resalta en rojo porque es importante al atender */
+    .mascota-bloque .dato.alerta {
+      background: #fdecec; border-radius: 8px; padding: 6px 8px; margin-top: 4px;
+    }
+    .mascota-bloque .dato.alerta dt,
+    .mascota-bloque .dato.alerta dd { color: var(--error-texto, #b42318); font-weight: 600; }
+    .mascota-vacio { margin: 0; color: #9ca3af; font-size: 0.9rem; }
+
+    @media (max-width: 700px) {
+      .mascota-bloques { grid-template-columns: 1fr; }
+      .mascota-bloque dt { flex-basis: 92px; }
+    }
+
+    /* Campo de foto dentro del formulario */
+    .foto-campo { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+    .foto-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .foto-botones small { flex-basis: 100%; color: #6b7280; }
+  </style>
+
+  <!-- Seguro: si por alguna razón app.js no alcanza a mostrar la pantalla,
+       se muestra sola después de un momento -->
+  <script>setTimeout(function () { document.documentElement.classList.remove('vc-carga'); }, 1500);</script>
+</head>
+
+<body>
+
+  <!-- Dibujo de la huellita: se muestra cuando una mascota no tiene foto -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="huella-mascota" viewBox="0 0 64 64">
+      <ellipse cx="12" cy="29" rx="6" ry="8.5" transform="rotate(-22 12 29)"/>
+      <ellipse cx="25" cy="15" rx="6.5" ry="9" transform="rotate(-8 25 15)"/>
+      <ellipse cx="39" cy="15" rx="6.5" ry="9" transform="rotate(8 39 15)"/>
+      <ellipse cx="52" cy="29" rx="6" ry="8.5" transform="rotate(22 52 29)"/>
+      <path d="M32 31c-9 0-18 9-18 18 0 6 4.5 9 10 9 3 0 5.5-1.5 8-1.5s5 1.5 8 1.5c5.5 0 10-3 10-9 0-9-9-18-18-18z"/>
+    </symbol>
+  </svg>
+
+  <div class="app">
+
+    <!-- =============================================================
+         CONTENIDO DE LA PANTALLA
+         ============================================================= -->
+    <main class="contenido">
+
+      <header class="encabezado-pagina">
+        <h1>Mascotas</h1>
+        <p>Registra a los pacientes y a sus propietarios</p>
+      </header>
+
+      <!-- Botón para registrar una mascota nueva -->
+      <div class="barra-acciones">
+        <button type="button" class="btn btn-oscuro" id="btn-nueva">+ Nueva mascota</button>
+      </div>
+
+      <!-- Tarjeta con las pestañas, el buscador y la lista -->
+      <section class="tarjeta-app" aria-label="Lista de mascotas">
+
+        <!-- Pestañas por especie (con el número entre paréntesis) -->
+        <div class="pestanas" role="tablist">
+          <button type="button" role="tab" id="tab-todas" class="activa" data-especie="todas" aria-selected="true">Todas</button>
+          <button type="button" role="tab" id="tab-perro" data-especie="perro" aria-selected="false">Perros</button>
+          <button type="button" role="tab" id="tab-gato" data-especie="gato" aria-selected="false">Gatos</button>
+        </div>
+
+        <!-- Buscador: filtra la lista mientras escribes -->
+        <div class="buscador">
+          <svg class="icono" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="buscador" placeholder="Buscar por mascota, raza o propietario..." autocomplete="off" aria-label="Buscar mascotas">
+          <button type="button" class="buscador-limpiar oculto" id="btn-limpiar-busqueda" aria-label="Borrar búsqueda">&times;</button>
+        </div>
+
+        <!-- Texto con el número de resultados (solo aparece al buscar) -->
+        <p class="contador oculto" id="contador"></p>
+
+        <!-- Lista de mascotas. El JavaScript la llena al cargar la página. -->
+        <div id="lista-mascotas">
+          <div class="vacio">Cargando mascotas...</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- =============================================================
+         VENTANA: REGISTRAR / EDITAR MASCOTA
+         Es la misma ventana para las dos cosas. El título y los datos
+         cambian según se use para registrar o para editar.
+         ============================================================= -->
+    <div class="modal-fondo oculto" id="modal-mascota">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-mascota-titulo">
+        <h2 id="modal-mascota-titulo">Nueva mascota</h2>
+
+        <!-- Aquí aparecen los errores que mande el servidor
+             (por ejemplo, "Falta completar: especie") -->
+        <div id="mascota-mensaje" class="mensaje error oculto" role="alert"></div>
+
+        <!-- "novalidate" apaga los avisos del navegador para que se vean
+             los mensajes en español que manda nuestro servidor -->
+        <form id="form-mascota" novalidate>
+
+          <!-- ---------- DATOS DE LA MASCOTA ---------- -->
+          <p class="titulo-tarjeta">Datos de la mascota</p>
+
+          <!-- Foto de la mascota (opcional) -->
+          <div class="foto-campo">
+            <div class="mascota-foto grande" id="foto-previa"></div>
+            <div class="foto-botones">
+              <button type="button" class="btn btn-secundario btn-chico" id="btn-elegir-foto">Elegir foto</button>
+              <button type="button" class="btn btn-secundario btn-chico oculto" id="btn-quitar-foto">Quitar foto</button>
+              <small>Opcional. La foto se reduce sola para que no pese.</small>
+            </div>
+            <input type="file" id="m-foto" accept="image/*" hidden>
+          </div>
+
+          <div class="campo">
+            <label for="m-nombre">Nombre *</label>
+            <input type="text" id="m-nombre" placeholder="Nombre de la mascota" autocomplete="off">
+          </div>
+
+          <div class="fila-campos">
+            <div class="campo">
+              <label for="m-especie">Especie *</label>
+              <select id="m-especie">
+                <option value="">Selecciona...</option>
+                <option value="perro">Perro</option>
+                <option value="gato">Gato</option>
+              </select>
+            </div>
+            <div class="campo">
+              <label for="m-sexo">Sexo</label>
+              <select id="m-sexo">
+                <option value="">Sin especificar</option>
+                <option value="macho">Macho</option>
+                <option value="hembra">Hembra</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="fila-campos">
+            <div class="campo">
+              <label for="m-raza">Raza</label>
+              <input type="text" id="m-raza" placeholder="Ej: Labrador" autocomplete="off">
+            </div>
+            <div class="campo">
+              <label for="m-peso">Peso (kg)</label>
+              <input type="number" id="m-peso" min="0" step="0.1" inputmode="decimal" placeholder="Ej: 12.5">
+            </div>
+          </div>
+
+          <div class="fila-campos">
+            <div class="campo">
+              <label for="m-fecha">Fecha de nacimiento</label>
+              <input type="date" id="m-fecha">
+            </div>
+            <div class="campo">
+              <label for="m-edad">Edad aproximada</label>
+              <input type="text" id="m-edad" placeholder="Si no sabes la fecha. Ej: 3 años" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="campo">
+            <label for="m-color">Color o señas particulares</label>
+            <input type="text" id="m-color" placeholder="Ej: Blanco con mancha negra en el ojo" autocomplete="off">
+          </div>
+
+          <div class="fila-campos">
+            <div class="campo">
+              <label for="m-discapacidad">Discapacidad</label>
+              <input type="text" id="m-discapacidad" placeholder="Si tiene alguna" autocomplete="off">
+            </div>
+            <div class="campo">
+              <label for="m-alergia">Alergia a medicamentos</label>
+              <input type="text" id="m-alergia" placeholder="Si tiene alguna" autocomplete="off">
+            </div>
+          </div>
+
+          <!-- ---------- DATOS DEL PROPIETARIO ---------- -->
+          <p class="titulo-tarjeta" style="margin-top:8px;">Datos del propietario</p>
+
+          <div class="campo">
+            <label for="p-documento">Número de documento *</label>
+            <input type="text" id="p-documento" inputmode="numeric" placeholder="Cédula del propietario" autocomplete="off">
+          </div>
+
+          <!-- Aviso del propietario: aparece si el propietario ya existe,
+               o al editar para recordar que el documento no cambia -->
+          <div id="propietario-aviso" class="mensaje exito oculto"></div>
+
+          <div class="campo">
+            <label for="p-nombre">Nombre completo *</label>
+            <input type="text" id="p-nombre" placeholder="Nombre y apellidos" autocomplete="off">
+          </div>
+
+          <div class="fila-campos">
+            <div class="campo">
+              <label for="p-telefono">Teléfono *</label>
+              <input type="tel" id="p-telefono" inputmode="tel" placeholder="Número de contacto" autocomplete="off">
+            </div>
+            <div class="campo">
+              <label for="p-correo">Correo electrónico</label>
+              <input type="email" id="p-correo" placeholder="Opcional" autocomplete="off">
+            </div>
+          </div>
+
+          <div class="campo">
+            <label for="p-direccion">Dirección</label>
+            <input type="text" id="p-direccion" placeholder="Dirección del propietario" autocomplete="off">
+          </div>
+
+          <div class="modal-botones">
+            <button type="button" class="btn btn-secundario" id="btn-cancelar-mascota">Cancelar</button>
+            <button type="submit" class="btn btn-principal" id="btn-guardar-mascota">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Archivo compartido: arma el menú, la barra inferior, el aviso
+       flotante, revisa la sesión y maneja el cierre de sesión.
+       data-pagina dice cuál opción del menú se marca como actual. -->
+  <script src="js/app.js" data-pagina="mascotas"></script>
+
+  <script>
+    // ===============================================================
+    // 1. DATOS Y ELEMENTOS DE LA PÁGINA
+    // Las herramientas que vienen de app.js están en el objeto VC
+    // (VC.api, VC.escapar, VC.normalizar, VC.mostrarAviso, etc.).
+    // ===============================================================
+    const $ = (id) => document.getElementById(id);
+    const esc = VC.escapar;
+
+    let mascotas = [];          // la lista completa que llega del servidor
+    let editandoId = null;      // id de la mascota que se está editando (null = registrando una nueva)
+    let filtroEspecie = 'todas'; // pestaña elegida: 'todas', 'perro' o 'gato'
+    let textoBusqueda = '';     // lo que hay escrito en el buscador
+    let fotoActual = '';        // foto de la mascota en el formulario ('' = sin foto)
+
+    const listaMascotas = $('lista-mascotas');
+    const botonesEspecie = document.querySelectorAll('.pestanas button[data-especie]');
+    const buscador = $('buscador');
+    const btnLimpiar = $('btn-limpiar-busqueda');
+    const contador = $('contador');
+    const modalMascota = $('modal-mascota');
+    const formMascota = $('form-mascota');
+    const cajaMensaje = $('mascota-mensaje');
+    const avisoPropietario = $('propietario-aviso');
+
+    // Todos los campos del formulario, para encontrarlos fácil
+    const campos = {
+      nombre: $('m-nombre'), especie: $('m-especie'), sexo: $('m-sexo'),
+      raza: $('m-raza'), peso: $('m-peso'), fecha: $('m-fecha'),
+      edad: $('m-edad'), color: $('m-color'),
+      discapacidad: $('m-discapacidad'), alergia: $('m-alergia'),
+      propDocumento: $('p-documento'), propNombre: $('p-nombre'),
+      propTelefono: $('p-telefono'), propCorreo: $('p-correo'),
+      propDireccion: $('p-direccion')
+    };
+
+    // La fecha de nacimiento no puede ser futura: se pone como máximo la de hoy
+    (function () {
+      const hoy = new Date();
+      const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+      const dia = String(hoy.getDate()).padStart(2, '0');
+      campos.fecha.max = `${hoy.getFullYear()}-${mes}-${dia}`;
+    })();
+
+    // ===============================================================
+    // 2. FUNCIONES DE AYUDA PARA MOSTRAR LOS DATOS
+    // ===============================================================
+
+    // Pone la primera letra en mayúscula (macho -> Macho)
+    function capitalizar(texto) {
+      return texto ? texto.charAt(0).toUpperCase() + texto.slice(1) : '';
+    }
+
+    // Convierte "2021-03-15" en "15/03/2021"
+    function formatearFecha(texto) {
+      const [anio, mes, dia] = texto.split('-');
+      return `${dia}/${mes}/${anio}`;
+    }
+
+    // Calcula la edad a partir de la fecha de nacimiento: "2 años", "5 meses"
+    function edadDesdeFecha(texto) {
+      const [anio, mes, dia] = texto.split('-').map(Number);
+      const hoy = new Date();
+      let meses = (hoy.getFullYear() - anio) * 12 + (hoy.getMonth() - (mes - 1));
+      if (hoy.getDate() < dia) meses -= 1;
+      if (meses < 1) return 'menos de 1 mes';
+      if (meses < 12) return meses === 1 ? '1 mes' : `${meses} meses`;
+      const anios = Math.floor(meses / 12);
+      return anios === 1 ? '1 año' : `${anios} años`;
+    }
+
+    // ===============================================================
+    // FOTO DE LA MASCOTA
+    // La foto se reduce aquí en el navegador (máximo 480 px, formato JPG)
+    // y se manda al servidor como texto dentro del dato "foto". Así no
+    // hace falta subir archivos. Una foto de este tamaño pesa unos 40-80 KB.
+    // ===============================================================
+    const fotoPrevia = $('foto-previa');
+    const inputFoto = $('m-foto');
+    const btnElegirFoto = $('btn-elegir-foto');
+    const btnQuitarFoto = $('btn-quitar-foto');
+    const huellaFoto = '<svg viewBox="0 0 64 64" aria-hidden="true"><use href="#huella-mascota"/></svg>';
+
+    // Devuelve la foto lista para mostrar, o la huellita si no hay foto.
+    // Solo acepta imágenes en formato "data:image/...;base64,..."
+    function htmlFoto(foto) {
+      if (typeof foto === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(foto)) {
+        return `<img src="${foto}" alt="Foto de la mascota">`;
+      }
+      return huellaFoto;
+    }
+
+    // Reduce la imagen elegida y devuelve el texto de la foto (data URL)
+    function reducirImagen(archivo, maximo = 480) {
+      return new Promise((resolve, reject) => {
+        if (!archivo.type.startsWith('image/')) {
+          reject(new Error('El archivo elegido no es una imagen'));
+          return;
+        }
+        const lector = new FileReader();
+        lector.onerror = () => reject(new Error('No se pudo leer la imagen'));
+        lector.onload = () => {
+          const imagen = new Image();
+          imagen.onerror = () => reject(new Error('No se pudo abrir la imagen'));
+          imagen.onload = () => {
+            const escala = Math.min(1, maximo / Math.max(imagen.width, imagen.height));
+            const lienzo = document.createElement('canvas');
+            lienzo.width = Math.round(imagen.width * escala);
+            lienzo.height = Math.round(imagen.height * escala);
+            const ctx = lienzo.getContext('2d');
+            ctx.fillStyle = '#ffffff'; // los PNG transparentes quedan con fondo blanco
+            ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+            ctx.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+            resolve(lienzo.toDataURL('image/jpeg', 0.8));
+          };
+          imagen.src = lector.result;
+        };
+        lector.readAsDataURL(archivo);
+      });
+    }
+
+    // Muestra la foto actual en el formulario y ajusta los botones
+    function pintarFotoFormulario() {
+      fotoPrevia.innerHTML = htmlFoto(fotoActual);
+      btnQuitarFoto.classList.toggle('oculto', fotoActual === '');
+      btnElegirFoto.textContent = fotoActual ? 'Cambiar foto' : 'Elegir foto';
+    }
+
+    btnElegirFoto.addEventListener('click', () => inputFoto.click());
+
+    btnQuitarFoto.addEventListener('click', () => {
+      fotoActual = '';
+      inputFoto.value = '';
+      pintarFotoFormulario();
+    });
+
+    inputFoto.addEventListener('change', async () => {
+      const archivo = inputFoto.files[0];
+      if (!archivo) return;
+      cajaMensaje.classList.add('oculto');
+      try {
+        fotoActual = await reducirImagen(archivo);
+        pintarFotoFormulario();
+      } catch (error) {
+        cajaMensaje.textContent = error.message;
+        cajaMensaje.classList.remove('oculto');
+      }
+      inputFoto.value = '';
+    });
+
+    // ===============================================================
+    // 3. LISTA DE MASCOTAS
+    // Pide la lista al servidor y la dibuja en pantalla.
+    // ===============================================================
+    async function cargarMascotas() {
+      try {
+        const { ok, datos } = await VC.api('/api/mascotas');
+        if (!ok) {
+          listaMascotas.innerHTML = '<div class="vacio">' + esc(datos.mensaje || 'No se pudo cargar la lista') + '</div>';
+          return;
+        }
+        mascotas = datos;
+        dibujarLista();
+      } catch (error) {
+        listaMascotas.innerHTML = '<div class="vacio">No se pudo conectar con el servidor</div>';
+      }
+    }
+
+    // Dice si una mascota coincide con lo que se escribió en el buscador.
+    // Revisa el nombre, la especie, la raza, las señas y los datos del
+    // propietario. Si se escriben varias palabras, deben aparecer todas.
+    function coincide(m, palabras) {
+      if (palabras.length === 0) return true;
+      const p = m.propietario;
+      const texto = VC.normalizar([
+        m.nombre, m.especie, m.raza, m.color_senas,
+        p.nombre_completo, p.documento, p.telefono
+      ].join(' '));
+      return palabras.every((palabra) => texto.includes(palabra));
+    }
+
+    // Una fila "etiqueta: valor" de la tarjeta. Si no hay valor, no se muestra.
+    function fila(etiqueta, valor, clase = '') {
+      return valor
+        ? `<div class="dato ${clase}"><dt>${etiqueta}</dt><dd>${valor}</dd></div>`
+        : '';
+    }
+
+    // Arma la tarjeta de una mascota: arriba la foto y el nombre, y abajo
+    // dos bloques separados, uno con los datos de la mascota y otro con
+    // los del propietario.
+    function plantillaMascota(m) {
+      const p = m.propietario;
+
+      const subtitulo = [m.raza, capitalizar(m.sexo)].filter(Boolean).map(esc).join(' · ');
+
+      let edad = '';
+      if (m.fecha_nacimiento) {
+        edad = `${formatearFecha(m.fecha_nacimiento)} (${edadDesdeFecha(m.fecha_nacimiento)})`;
+      } else if (m.edad_aproximada) {
+        edad = esc(m.edad_aproximada) + ' (aprox.)';
+      }
+
+      const datosMascota =
+        fila(m.fecha_nacimiento ? 'Nacimiento' : 'Edad', edad) +
+        fila('Peso', m.peso_kg ? `${esc(m.peso_kg)} kg` : '') +
+        fila('Color o señas', esc(m.color_senas || '')) +
+        fila('Discapacidad', esc(m.discapacidad || '')) +
+        fila('Alergia', esc(m.alergia_medicamento || ''), 'alerta');
+
+      const datosPropietario =
+        fila('Nombre', esc(p.nombre_completo || '')) +
+        fila('Documento', esc(p.documento || '')) +
+        fila('Teléfono', esc(p.telefono || '')) +
+        fila('Correo', esc(p.correo || '')) +
+        fila('Dirección', esc(p.direccion || ''));
+
+      return `
+        <article class="mascota-card">
+          <div class="mascota-cabecera">
+            <div class="mascota-foto">${htmlFoto(m.foto)}</div>
+            <div class="mascota-titulo">
+              <h3>
+                ${esc(m.nombre)}
+                <span class="insignia activo">${esc(capitalizar(m.especie))}</span>
+              </h3>
+              ${subtitulo ? `<p class="mascota-sub">${subtitulo}</p>` : ''}
+            </div>
+            <button type="button" class="btn btn-secundario btn-chico" data-accion="editar" data-id="${m.id}">Editar</button>
+          </div>
+
+          <div class="mascota-bloques">
+            <section class="mascota-bloque">
+              <h4>Datos de la mascota</h4>
+              ${datosMascota ? `<dl>${datosMascota}</dl>` : '<p class="mascota-vacio">Sin datos adicionales</p>'}
+            </section>
+            <section class="mascota-bloque">
+              <h4>Propietario</h4>
+              <dl>${datosPropietario}</dl>
+            </section>
+          </div>
+        </article>`;
+    }
+
+    // Dibuja la lista según la pestaña elegida y lo que se escribió en el buscador
+    function dibujarLista() {
+      const perros = mascotas.filter((m) => m.especie === 'perro');
+      const gatos = mascotas.filter((m) => m.especie === 'gato');
+
+      // Muestra cuántas hay en cada pestaña
+      $('tab-todas').textContent = `Todas (${mascotas.length})`;
+      $('tab-perro').textContent = `Perros (${perros.length})`;
+      $('tab-gato').textContent = `Gatos (${gatos.length})`;
+
+      // Si todavía no hay ninguna mascota, invita a registrar la primera
+      if (mascotas.length === 0) {
+        contador.classList.add('oculto');
+        listaMascotas.innerHTML =
+          '<div class="vacio">Aún no hay mascotas registradas.<br>' +
+          'Toca «Nueva mascota» para registrar la primera.</div>';
+        return;
+      }
+
+      const palabras = VC.normalizar(textoBusqueda).split(/\s+/).filter(Boolean);
+      const deLaPestana = filtroEspecie === 'todas' ? mascotas
+        : (filtroEspecie === 'perro' ? perros : gatos);
+      const resultados = deLaPestana.filter((m) => coincide(m, palabras));
+
+      // Con una búsqueda activa, muestra cuántos resultados hay
+      if (palabras.length > 0) {
+        contador.textContent = `Mostrando ${resultados.length} de ${deLaPestana.length}`;
+        contador.classList.remove('oculto');
+      } else {
+        contador.classList.add('oculto');
+      }
+
+      // Si no hay nada que mostrar, explica por qué
+      if (resultados.length === 0) {
+        let mensaje;
+        if (palabras.length > 0) {
+          mensaje = 'No encontramos mascotas que coincidan con «' + esc(textoBusqueda.trim()) + '».';
+          // Avisa si lo que buscan sí está en otra especie
+          if (filtroEspecie !== 'todas') {
+            const enTodas = mascotas.filter((m) => coincide(m, palabras)).length;
+            if (enTodas > 0) {
+              mensaje += `<br>Hay ${enTodas} ${enTodas === 1 ? 'coincidencia' : 'coincidencias'} en la pestaña Todas.`;
+            }
+          }
+        } else {
+          mensaje = filtroEspecie === 'perro' ? 'No hay perros registrados.' : 'No hay gatos registrados.';
+        }
+        listaMascotas.innerHTML = '<div class="vacio">' + mensaje + '</div>';
+        return;
+      }
+
+      listaMascotas.innerHTML = resultados.map(plantillaMascota).join('');
+    }
+
+    // Un solo "oyente" para los botones "Editar" de la lista
+    listaMascotas.addEventListener('click', (evento) => {
+      const boton = evento.target.closest('button[data-accion="editar"]');
+      if (!boton) return;
+      const mascota = mascotas.find((m) => m.id === Number(boton.dataset.id));
+      if (mascota) abrirFormulario(mascota);
+    });
+
+    // ===============================================================
+    // 4. PESTAÑAS Y BUSCADOR
+    // ===============================================================
+    botonesEspecie.forEach((boton) => {
+      boton.addEventListener('click', () => {
+        filtroEspecie = boton.dataset.especie;
+        botonesEspecie.forEach((b) => {
+          const esLaElegida = b === boton;
+          b.classList.toggle('activa', esLaElegida);
+          b.setAttribute('aria-selected', String(esLaElegida));
+        });
+        dibujarLista();
+      });
+    });
+
+    // Cada vez que se escribe algo en el buscador, se filtra la lista
+    buscador.addEventListener('input', () => {
+      textoBusqueda = buscador.value;
+      btnLimpiar.classList.toggle('oculto', buscador.value === '');
+      dibujarLista();
+    });
+
+    // El botón "x" borra la búsqueda y deja el cursor listo para escribir otra
+    btnLimpiar.addEventListener('click', () => {
+      buscador.value = '';
+      textoBusqueda = '';
+      btnLimpiar.classList.add('oculto');
+      dibujarLista();
+      buscador.focus();
+    });
+
+    // ===============================================================
+    // 5. AUTOCOMPLETAR AL PROPIETARIO
+    // Al escribir el documento del propietario y salir del campo, se
+    // revisa si ya está registrado (porque tiene otra mascota). Si es
+    // así, se llenan sus datos, pero solo en los campos que estén
+    // vacíos, para no borrar lo que la persona ya escribió.
+    // Si el propietario no existe, no pasa nada: es uno nuevo.
+    // ===============================================================
+    function llenarSiVacio(campo, valor) {
+      if (valor && campo.value.trim() === '') campo.value = valor;
+    }
+
+    async function buscarPropietario() {
+      if (editandoId !== null) return; // al editar, el documento no se cambia
+      avisoPropietario.classList.add('oculto');
+
+      const documento = campos.propDocumento.value.replace(/\s+/g, '');
+      if (documento.length < 4) return;
+
+      try {
+        const { ok, datos } = await VC.api('/api/mascotas/propietario/' + encodeURIComponent(documento));
+        if (!ok) return; // 404 = propietario nuevo
+
+        llenarSiVacio(campos.propNombre, datos.nombre_completo);
+        llenarSiVacio(campos.propTelefono, datos.telefono);
+        llenarSiVacio(campos.propCorreo, datos.correo);
+        llenarSiVacio(campos.propDireccion, datos.direccion);
+
+        const n = datos.total_mascotas;
+        avisoPropietario.textContent =
+          `Este propietario ya está registrado y tiene ${n} ${n === 1 ? 'mascota' : 'mascotas'}. ` +
+          'Se cargaron sus datos; si cambiaron, corrígelos y se actualizarán al guardar.';
+        avisoPropietario.classList.remove('oculto');
+      } catch (error) {
+        // Si falla la búsqueda no se hace nada: se puede seguir llenando a mano
+      }
+    }
+
+    campos.propDocumento.addEventListener('change', buscarPropietario);
+
+    // ===============================================================
+    // 6. FORMULARIO DE REGISTRAR / EDITAR
+    // ===============================================================
+
+    // Abre el formulario. Sin parámetro, queda vacío para registrar una
+    // mascota nueva. Con una mascota, se llena con sus datos para editarla.
+    function abrirFormulario(m = null) {
+      editandoId = m ? m.id : null;
+      $('modal-mascota-titulo').textContent = m ? 'Editar mascota' : 'Nueva mascota';
+
+      formMascota.reset();
+      fotoActual = m ? (m.foto || '') : '';
+      inputFoto.value = '';
+      pintarFotoFormulario();
+      cajaMensaje.classList.add('oculto');
+      avisoPropietario.classList.add('oculto');
+
+      // Al editar, el documento del propietario no se puede cambiar
+      campos.propDocumento.readOnly = Boolean(m);
+      campos.propDocumento.style.background = m ? '#f3f4f6' : '';
+
+      if (m) {
+        const p = m.propietario;
+        campos.nombre.value = m.nombre;
+        campos.especie.value = m.especie;
+        campos.sexo.value = m.sexo || '';
+        campos.raza.value = m.raza || '';
+        campos.peso.value = m.peso_kg || '';
+        campos.fecha.value = m.fecha_nacimiento || '';
+        campos.edad.value = m.edad_aproximada || '';
+        campos.color.value = m.color_senas || '';
+        campos.discapacidad.value = m.discapacidad || '';
+        campos.alergia.value = m.alergia_medicamento || '';
+        campos.propDocumento.value = p.documento;
+        campos.propNombre.value = p.nombre_completo;
+        campos.propTelefono.value = p.telefono;
+        campos.propCorreo.value = p.correo || '';
+        campos.propDireccion.value = p.direccion || '';
+
+        avisoPropietario.textContent =
+          'El documento del propietario no se puede cambiar. Los cambios en sus datos ' +
+          'se aplican también a sus otras mascotas.';
+        avisoPropietario.classList.remove('oculto');
+      }
+
+      VC.abrirVentana(modalMascota);
+      setTimeout(() => campos.nombre.focus(), 60);
+    }
+
+    function cerrarFormulario() {
+      VC.cerrarVentana(modalMascota);
+    }
+
+    $('btn-nueva').addEventListener('click', () => abrirFormulario());
+    $('btn-cancelar-mascota').addEventListener('click', cerrarFormulario);
+
+    // La ventana también se cierra tocando fuera de ella o con la tecla Esc
+    modalMascota.addEventListener('click', (evento) => {
+      if (evento.target === modalMascota) cerrarFormulario();
+    });
+    document.addEventListener('keydown', (evento) => {
+      if (evento.key === 'Escape' && !modalMascota.classList.contains('oculto')) cerrarFormulario();
+    });
+
+    // Al enviar el formulario: manda los datos al servidor. Si es una
+    // mascota nueva usa POST (crear); si se está editando, PUT (reemplazar).
+    formMascota.addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      cajaMensaje.classList.add('oculto');
+
+      const boton = $('btn-guardar-mascota');
+      boton.disabled = true;
+      boton.textContent = 'Guardando...';
+
+      const datosFormulario = {
+        nombre: campos.nombre.value,
+        especie: campos.especie.value,
+        sexo: campos.sexo.value,
+        raza: campos.raza.value,
+        peso_kg: campos.peso.value,
+        fecha_nacimiento: campos.fecha.value,
+        edad_aproximada: campos.edad.value,
+        color_senas: campos.color.value,
+        discapacidad: campos.discapacidad.value,
+        alergia_medicamento: campos.alergia.value,
+        foto: fotoActual,
+        propietario: {
+          documento: campos.propDocumento.value,
+          nombre_completo: campos.propNombre.value,
+          telefono: campos.propTelefono.value,
+          correo: campos.propCorreo.value,
+          direccion: campos.propDireccion.value
+        }
+      };
+
+      try {
+        const editando = editandoId !== null;
+        const { ok, datos } = await VC.api(
+          editando ? '/api/mascotas/' + editandoId : '/api/mascotas',
+          { method: editando ? 'PUT' : 'POST', body: JSON.stringify(datosFormulario) }
+        );
+
+        if (ok) {
+          cerrarFormulario();
+          VC.mostrarAviso(datos.mensaje);
+          await cargarMascotas(); // refresca la lista para que aparezca el cambio
+        } else {
+          // Muestra el mensaje del servidor (por ejemplo, qué campo falta)
+          cajaMensaje.textContent = datos.mensaje || 'No se pudo guardar la mascota';
+          cajaMensaje.classList.remove('oculto');
+          cajaMensaje.scrollIntoView({ block: 'nearest' });
+        }
+      } catch (error) {
+        cajaMensaje.textContent = 'No se pudo conectar con el servidor';
+        cajaMensaje.classList.remove('oculto');
+      } finally {
+        boton.disabled = false;
+        boton.textContent = 'Guardar';
+      }
+    });
+
+    // ===============================================================
+    // 7. AL ABRIR LA PÁGINA
+    // Carga la lista de mascotas (solo si hay sesión).
+    // ===============================================================
+    if (VC.usuario) {
+      cargarMascotas();
+    }
+  </script>
+</body>
+</html>
