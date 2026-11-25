@@ -27,15 +27,20 @@
 .fondo-portada {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   pointer-events: none;
   background-color: #f6f8f6;
   background-image:
-    linear-gradient(rgba(246, 248, 246, 0.35), rgba(246, 248, 246, 0.35)),
+    linear-gradient(rgba(246, 248, 246, 0.0), rgba(246, 248, 246, 0.0)),
     url('/img/portada.jpg');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+}
+
+/* En computador, que la portada empiece después del menú lateral */
+@media (min-width: 900px) {
+  .fondo-portada { left: 250px; }
 }
 
 
@@ -89,6 +94,7 @@
 
 /* Aviso: blanco casi sólido con borde verde a la izquierda */
 .pagina-inicio .aviso {
+  max-width: 620px;
   background: rgba(255, 255, 255, 0.95);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);

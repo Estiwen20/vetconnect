@@ -77,9 +77,8 @@ export default function Inicio() {
 
   return (
     <>
-      {/* Fondo de la app: la portada de VetConnect (solo adorno) */}
-      <div className="fondo-portada" aria-hidden="true" />
-
+{/* Fondo de la app: la portada de VetConnect (solo adorno) */}
+<div className="fondo-portada" aria-hidden="true" />
       <main className="contenido pagina-inicio">
         <header className="encabezado-pagina">
           <h1>Hola de nuevo</h1>
