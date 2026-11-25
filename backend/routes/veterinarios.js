@@ -35,6 +35,8 @@ router.use(verificarToken);
 const CONSULTA_BASE = `
   SELECT v.id, v.nombre_completo, v.documento, v.tarjeta_profesional,
          v.especialidad, v.correo, v.telefono, v.activo,
+            CASE WHEN v.foto_archivo IS NULL THEN NULL
+              ELSE '/uploads/veterinarios/' || v.foto_archivo END AS foto,
          COALESCE(
            json_agg(
              json_build_object(

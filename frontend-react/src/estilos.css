@@ -1,0 +1,822 @@
+/* =====================================================================
+   VetConnect - Estilos compartidos de la app
+   Archivo: frontend/css/estilos.css
+
+   Qué hace este archivo:
+   Guarda el "look" de todas las pantallas internas de la app (inicio,
+   veterinarios, mascotas, citas, etc.), con el mismo verde del logo y
+   de la página de inicio, y siguiendo tus diseños:
+
+   - En CELULAR y TABLET: fondo en degradado verde, barra inferior
+     flotante con tres botones redondos (menú, inicio, perfil) y un
+     menú que se abre como tarjeta emergente.
+   - En COMPUTADOR (900px de ancho o más): menú lateral verde oscuro a
+     la izquierda y fondo claro, como en el ejemplo de navegador.
+
+   Las huellitas decorativas van SOLO en zonas vacías (arriba de cada
+   pantalla, en el espacio libre del menú lateral, en las listas vacías
+   y dentro de las ventanas emergentes), muy suaves y nunca detrás de
+   textos importantes ni de formularios.
+   ===================================================================== */
+
+
+/* ---------------------------------------------------------------------
+   1. COLORES, TIPOGRAFÍAS Y MEDIDAS
+   --------------------------------------------------------------------- */
+:root {
+  /* Verdes de la marca (el principal es el mismo del logo) */
+  --verde: #13a959;
+  --verde-oscuro: #0d8a47;
+  --verde-claro: #e7f7ee;
+  --verde-menu: #1e6b46;        /* menú lateral del computador */
+
+  /* Fondos y textos */
+  --fondo-escritorio: #f7f9fb;
+  --texto: #1f2933;
+  --titulo: #0f2a3f;            /* azul oscuro de los títulos */
+  --gris: #5f6b76;
+  --borde: #dbe7df;
+
+  /* Mensajes */
+  --error-fondo: #fdecec;
+  --error-texto: #a12622;
+  --exito-fondo: #e6f6ec;
+  --exito-texto: #17653f;
+
+  /* Colores de los íconos de resumen (tarjetas de la pantalla de inicio) */
+  --c-azul: #7b8bd9;
+  --c-morado: #b45fc9;
+  --c-naranja: #f5a63b;
+  --c-rojo: #ef6b6b;
+
+  --radio: 18px;
+
+  /* Letras: Poppins para títulos e Inter para el resto. Si no cargan
+     (por ejemplo, sin internet), se usa la letra del sistema. */
+  --fuente: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --fuente-titulo: "Poppins", "Inter", system-ui, sans-serif;
+
+  /* Dibujo de la huella, usado como "molde" para las decoraciones.
+     Con este molde, cada huella toma el color que le pongamos. */
+  --huella: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cellipse cx='12' cy='29' rx='6' ry='8.5' transform='rotate(-22 12 29)'/%3E%3Cellipse cx='25' cy='15' rx='6.5' ry='9' transform='rotate(-8 25 15)'/%3E%3Cellipse cx='39' cy='15' rx='6.5' ry='9' transform='rotate(8 39 15)'/%3E%3Cellipse cx='52' cy='29' rx='6' ry='8.5' transform='rotate(22 52 29)'/%3E%3Cpath d='M32 31c-9 0-18 9-18 18 0 6 4.5 9 10 9 3 0 5.5-1.5 8-1.5s5 1.5 8 1.5c5.5 0 10-3 10-9 0-9-9-18-18-18z'/%3E%3C/svg%3E");
+}
+
+/* Reinicia márgenes y hace que el tamaño de las cajas sea predecible */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { background: #13a959; }
+
+/* Fondo en celular y tablet: degradado verde, de oscuro arriba a claro abajo */
+body {
+  min-height: 100vh;
+  font-family: var(--fuente);
+  color: var(--texto);
+  background: linear-gradient(180deg, #0a6b3a 0%, #13a959 50%, #5cc98f 100%);
+}
+
+/* Clase para esconder elementos (la usa el JavaScript) */
+.oculto { display: none !important; }
+
+/* Estilo común de todos los íconos (son dibujos SVG de línea) */
+.icono {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* Para íconos "rellenos", como la huella */
+.icono-relleno { fill: currentColor; stroke: none; }
+
+
+/* ---------------------------------------------------------------------
+   2. HUELLITAS DECORATIVAS
+   Todas usan el molde --huella y toman el color del texto (currentColor).
+   Se colocan solo en zonas vacías, con poca opacidad.
+   --------------------------------------------------------------------- */
+.fondo-huellas i,
+.menu-huellas i,
+.vacio::before,
+.modal::after {
+  content: "";
+  display: block;
+  background: currentColor;
+  -webkit-mask-image: var(--huella);
+  mask-image: var(--huella);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+
+/* Franja de huellas de la parte de arriba de cada pantalla.
+   En celular son blancas sobre el verde; en computador, verdes sobre
+   el fondo claro (ver sección 14). */
+.fondo-huellas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  height: 190px;
+  overflow: hidden;
+  color: #ffffff;
+  opacity: 0.12;
+  pointer-events: none;
+}
+.fondo-huellas i { position: absolute; }
+.fondo-huellas i:nth-child(1) { width: 130px; height: 130px; top: -22px; right: -26px; transform: rotate(18deg); }
+.fondo-huellas i:nth-child(2) { width: 58px;  height: 58px;  top: 82px;  right: 90px;  transform: rotate(-14deg); }
+.fondo-huellas i:nth-child(3) { width: 76px;  height: 76px;  top: 4px;   right: 132px; transform: rotate(-26deg); }
+
+/* Huellas del espacio libre del menú lateral (solo computador) */
+.menu-huellas { display: none; }
+
+
+/* ---------------------------------------------------------------------
+   3. ESTRUCTURA GENERAL
+   - .contenido: la zona principal donde va cada pantalla
+   - .encabezado-pagina: el saludo o título de cada pantalla
+   --------------------------------------------------------------------- */
+.app { position: relative; min-height: 100vh; }
+
+/* El padding de abajo deja espacio para que la barra flotante del
+   celular no tape el final del contenido. El z-index mantiene el
+   contenido siempre por encima de las huellitas. */
+.contenido {
+  position: relative;
+  z-index: 2;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 16px 130px;
+}
+
+/* En celular el texto del encabezado es blanco porque va sobre el verde */
+.encabezado-pagina { margin-bottom: 20px; color: #ffffff; }
+.encabezado-pagina h1 {
+  font-family: var(--fuente-titulo);
+  font-size: 28px;
+  font-weight: 700;
+}
+.encabezado-pagina p { margin-top: 4px; font-size: 14px; opacity: 0.92; }
+
+
+/* ---------------------------------------------------------------------
+   4. MENÚ PRINCIPAL
+   Es el mismo menú para todo:
+   - En computador: barra lateral fija a la izquierda.
+   - En celular: tarjeta emergente que se abre con el botón de menú
+     (la clase "abierto" la pone el JavaScript).
+   --------------------------------------------------------------------- */
+.menu-lateral {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 104px;
+  z-index: 40;
+  display: none;
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 12px;
+  background: #ffffff;
+  border-radius: 22px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.28);
+}
+.menu-lateral.abierto { display: block; }
+
+/* El nombre de la app solo se ve en el menú lateral del computador */
+.menu-marca { display: none; }
+
+.menu-lista { list-style: none; }
+
+.menu-lista a,
+.menu-salir {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 14px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--texto);
+  text-decoration: none;
+  border-radius: 12px;
+  cursor: pointer;
+}
+/* La sección donde estás parado se marca en verde */
+.menu-lista a.activa { background: var(--verde-claro); color: var(--verde-oscuro); }
+
+/* El botón de cerrar sesión va en rojo y separado del resto */
+.menu-salir {
+  width: 100%;
+  margin-top: 6px;
+  background: none;
+  border: none;
+  border-top: 1px solid var(--borde);
+  border-radius: 0 0 12px 12px;
+  color: #d92d20;
+  text-align: left;
+}
+
+/* Capa oscura detrás del menú emergente: al tocarla, se cierra el menú */
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: none;
+  background: rgba(0, 0, 0, 0.3);
+}
+.velo.visible { display: block; }
+
+
+/* ---------------------------------------------------------------------
+   5. BARRA INFERIOR DEL CELULAR
+   Barra flotante con tres botones redondos: menú, inicio y perfil.
+   En el computador no se ve (ahí está el menú lateral).
+   --------------------------------------------------------------------- */
+.barra-movil {
+  position: fixed;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 45;
+  display: flex;
+  gap: 16px;
+  padding: 9px 14px;
+  background: rgba(255, 255, 255, 0.88);
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  transform: translateX(-50%);
+}
+.barra-movil button,
+.barra-movil a {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  color: var(--titulo);
+  text-decoration: none;
+  background: #ffffff;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.barra-movil .icono { width: 26px; height: 26px; }
+/* El botón de la sección actual se ve oscuro */
+.barra-movil .activo { background: #111827; color: #ffffff; }
+
+
+/* ---------------------------------------------------------------------
+   6. TARJETAS, TÍTULOS Y AVISOS
+   - .titulo-seccion va FUERA de las tarjetas (sobre el fondo)
+   - .titulo-tarjeta va DENTRO de las tarjetas (sobre blanco)
+   --------------------------------------------------------------------- */
+.tarjeta-app {
+  margin-bottom: 16px;
+  padding: 18px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: var(--radio);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+.titulo-seccion {
+  margin: 20px 0 10px;
+  font-family: var(--fuente-titulo);
+  font-size: 17px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.titulo-tarjeta {
+  margin-bottom: 12px;
+  font-family: var(--fuente-titulo);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--titulo);
+}
+
+/* Fila con el título a la izquierda y un botón a la derecha */
+.barra-acciones {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+/* Aviso informativo (recuadro verde claro) */
+.aviso {
+  margin-top: 16px;
+  padding: 18px 22px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #1f3a2c;
+  background: #e6f4ea;
+  border: 1px solid #cfe8d8;
+  border-radius: var(--radio);
+}
+
+/* Aviso flotante breve (por ejemplo, "Esta sección estará lista pronto") */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 110px;
+  z-index: 70;
+  max-width: calc(100% - 32px);
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #ffffff;
+  background: #111827;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+.toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+
+/* ---------------------------------------------------------------------
+   7. TARJETAS DE RESUMEN (pantalla de inicio)
+   Cada una muestra un número grande con su descripción.
+   En celular son 4 pequeñas (2 por fila) con un puntico de color; en
+   computador son 4 grandes con un ícono de color.
+   --------------------------------------------------------------------- */
+.rejilla-resumen {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.resumen {
+  padding: 14px 14px 16px;
+  background: rgba(255, 255, 255, 0.95);
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+.resumen .punto {
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+}
+.resumen .icono-caja { display: none; }
+.resumen .numero {
+  font-family: var(--fuente-titulo);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--titulo);
+}
+.resumen .etiqueta { margin-top: 3px; font-size: 13px; color: var(--gris); }
+
+/* Colores para el puntico y el ícono (se combinan con la clase "resumen") */
+.c-azul { background: var(--c-azul); }
+.c-morado { background: var(--c-morado); }
+.c-naranja { background: var(--c-naranja); }
+.c-rojo { background: var(--c-rojo); }
+
+
+/* ---------------------------------------------------------------------
+   8. BOTONES
+   Se usan combinando clases, por ejemplo: class="btn btn-principal"
+   --------------------------------------------------------------------- */
+.btn {
+  height: 46px;
+  padding: 0 20px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.6; cursor: wait; }
+
+.btn-principal { background: var(--verde); color: #ffffff; }
+.btn-principal:hover { background: var(--verde-oscuro); }
+
+/* Botón negro, como los de "+ Historia clínica" y "+ Nueva cita" del diseño */
+.btn-oscuro { background: #111827; color: #ffffff; }
+.btn-oscuro:hover { background: #000000; }
+
+.btn-secundario {
+  background: #ffffff;
+  color: var(--verde-oscuro);
+  border: 1.5px solid var(--verde);
+}
+.btn-secundario:hover { background: var(--verde-claro); }
+
+.btn-peligro { background: var(--error-fondo); color: var(--error-texto); }
+.btn-peligro:hover { background: #f8d7d6; }
+
+/* Versión más pequeña, para los botones dentro de las listas */
+.btn-chico { height: 36px; padding: 0 16px; font-size: 13px; }
+
+
+/* ---------------------------------------------------------------------
+   9. FORMULARIOS
+   --------------------------------------------------------------------- */
+.campo { margin-bottom: 14px; }
+.campo label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+/* Letra de 16px en los campos: evita que el iPhone haga zoom solo */
+.campo input,
+.campo select,
+.campo textarea {
+  width: 100%;
+  height: 48px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--texto);
+  background: #ffffff;
+  border: 1.5px solid var(--borde);
+  border-radius: 12px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+  border-color: var(--verde);
+  box-shadow: 0 0 0 4px rgba(19, 169, 89, 0.15);
+}
+
+/* Dos campos lado a lado en pantallas anchas, uno debajo del otro en celular */
+.fila-campos {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 12px;
+}
+@media (min-width: 600px) {
+  .fila-campos { grid-template-columns: 1fr 1fr; }
+}
+
+/* Fila de horario: día, hora de inicio, hora de fin y botón de quitar */
+.fila-horario {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.fila-horario select,
+.fila-horario input {
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 16px;
+  background: #ffffff;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  outline: none;
+}
+.fila-horario select:focus,
+.fila-horario input:focus { border-color: var(--verde); }
+/* En celular el día ocupa toda la fila y las horas van debajo */
+@media (max-width: 599px) {
+  .fila-horario { grid-template-columns: 1fr 1fr auto; }
+  .fila-horario select { grid-column: 1 / -1; }
+}
+
+
+/* ---------------------------------------------------------------------
+   10. PESTAÑAS Y BUSCADOR
+   - .pestanas: selector de dos o más opciones (por ejemplo, Activos /
+     Inhabilitados). La opción elegida lleva la clase "activa".
+   - .buscador: caja de búsqueda redondeada con lupa y botón para borrar.
+   - .contador: texto pequeño con el número de resultados.
+   --------------------------------------------------------------------- */
+.pestanas {
+  display: flex;
+  margin-bottom: 14px;
+  padding: 4px;
+  background: var(--verde-claro);
+  border-radius: 14px;
+}
+.pestanas button {
+  flex: 1;
+  padding: 11px 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gris);
+  background: transparent;
+  border: none;
+  border-radius: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.pestanas button.activa {
+  color: var(--verde-oscuro);
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.buscador { position: relative; }
+.buscador .icono {
+  position: absolute;
+  top: 50%;
+  left: 15px;
+  width: 18px;
+  height: 18px;
+  color: var(--gris);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.buscador input {
+  width: 100%;
+  height: 48px;
+  padding: 0 46px 0 44px;
+  font-family: inherit;
+  font-size: 16px;
+  color: var(--texto);
+  background: #ffffff;
+  border: 1.5px solid var(--borde);
+  border-radius: 999px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.buscador input:focus {
+  border-color: var(--verde);
+  box-shadow: 0 0 0 4px rgba(19, 169, 89, 0.15);
+}
+/* Se esconde la "x" que trae el navegador, porque usamos la nuestra */
+.buscador input::-webkit-search-cancel-button { display: none; }
+
+.buscador-limpiar {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--verde-oscuro);
+  background: var(--verde-claro);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+.buscador-limpiar:hover { background: #d2f0df; }
+
+.contador { margin: 10px 4px 0; font-size: 13px; color: var(--gris); }
+
+
+/* ---------------------------------------------------------------------
+   11. MENSAJES (errores y confirmaciones)
+   --------------------------------------------------------------------- */
+.mensaje {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.4;
+  border-radius: 12px;
+}
+.mensaje.error { background: var(--error-fondo); color: var(--error-texto); }
+.mensaje.exito { background: var(--exito-fondo); color: var(--exito-texto); }
+
+
+/* ---------------------------------------------------------------------
+   12. LISTAS (veterinarios, mascotas, citas, etc.)
+   Cada elemento tiene un título, detalles y botones de acción.
+   --------------------------------------------------------------------- */
+.lista-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--borde);
+}
+.lista-item:last-child { border-bottom: none; }
+.lista-item h3 { font-size: 16px; color: var(--titulo); }
+.lista-item .detalle {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--gris);
+}
+.acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* En celular los botones pasan debajo de la información */
+@media (max-width: 599px) {
+  .lista-item { flex-direction: column; }
+}
+
+/* Etiquetas pequeñas de estado (Activo / Inhabilitado, etc.) */
+.insignia {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  vertical-align: middle;
+  border-radius: 999px;
+}
+.insignia.activo { background: var(--exito-fondo); color: var(--exito-texto); }
+.insignia.inactivo { background: #eceff1; color: #607d8b; }
+
+/* Mensaje que aparece cuando una lista no tiene nada.
+   Lleva una huellita verde suave arriba del texto. */
+.vacio {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--gris);
+}
+.vacio::before {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 12px;
+  color: var(--verde);
+  opacity: 0.35;
+}
+
+
+/* ---------------------------------------------------------------------
+   13. VENTANA EMERGENTE (MODAL)
+   Se usa para los formularios de registrar y editar.
+   En celular sube desde abajo; en computador aparece en el centro.
+
+   Sobre las barras grises: la huellita decorativa va DENTRO de la
+   ventana (sin salirse por los bordes) y el desplazamiento horizontal
+   está desactivado. Así solo aparece una barra delgada y verde a la
+   derecha cuando el contenido no cabe en pantalla, y nunca la de abajo.
+   --------------------------------------------------------------------- */
+.modal-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(15, 40, 30, 0.45);
+}
+.modal {
+  position: relative;
+  width: 100%;
+  max-width: 580px;
+  max-height: 92vh;
+  padding: 24px 20px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b9e3c9 transparent;
+  background: #ffffff;
+  border-radius: 22px 22px 0 0;
+}
+.modal > * { position: relative; z-index: 1; }
+.modal::after {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 0;
+  width: 110px;
+  height: 110px;
+  color: var(--verde);
+  opacity: 0.07;
+  transform: rotate(-16deg);
+  pointer-events: none;
+}
+.modal h2 {
+  margin-bottom: 16px;
+  font-family: var(--fuente-titulo);
+  font-size: 20px;
+  color: var(--verde-oscuro);
+}
+
+.modal-botones { display: flex; gap: 10px; margin-top: 12px; }
+.modal-botones .btn { flex: 1; }
+
+@media (min-width: 600px) {
+  .modal-fondo { align-items: center; padding: 20px; }
+  .modal { border-radius: 22px; }
+}
+
+
+/* ---------------------------------------------------------------------
+   14. PANTALLAS DE COMPUTADOR (900px de ancho o más)
+   Todo lo que cambia respecto al celular: menú lateral fijo, fondo
+   claro, títulos oscuros, huellas verdes, tarjetas de resumen grandes
+   y sin barra flotante.
+   --------------------------------------------------------------------- */
+@media (min-width: 900px) {
+  body { background: var(--fondo-escritorio); }
+
+  /* Deja a la izquierda el espacio del menú lateral */
+  .app { padding-left: 250px; }
+
+  .contenido { max-width: 1100px; padding: 44px 36px 40px; }
+
+  /* Títulos oscuros sobre fondo claro */
+  .encabezado-pagina { color: var(--titulo); }
+  .encabezado-pagina p { color: #374151; opacity: 1; }
+  .titulo-seccion { color: var(--titulo); }
+
+  .tarjeta-app { background: #ffffff; }
+
+  /* Huellas de arriba: verdes y suaves sobre el fondo claro. Empiezan
+     después del menú lateral para no quedar debajo de él. */
+  .fondo-huellas {
+    left: 250px;
+    height: 150px;
+    color: var(--verde);
+    opacity: 0.1;
+  }
+  .fondo-huellas i:nth-child(1) { width: 190px; height: 190px; top: -34px; right: -14px; }
+  .fondo-huellas i:nth-child(2) { width: 70px;  height: 70px;  top: 62px;  right: 150px; }
+  .fondo-huellas i:nth-child(3) { width: 96px;  height: 96px;  top: 6px;   right: 250px; }
+
+  /* El menú deja de ser emergente y pasa a ser una barra lateral verde */
+  .menu-lateral,
+  .menu-lateral.abierto {
+    display: flex;
+    flex-direction: column;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: auto;
+    width: 250px;
+    max-width: none;
+    margin: 0;
+    padding: 22px 12px;
+    background: var(--verde-menu);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .menu-marca {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 12px 28px;
+    font-family: var(--fuente-titulo);
+    font-size: 20px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .menu-lista a { color: rgba(255, 255, 255, 0.92); }
+  .menu-lista a:hover { background: rgba(255, 255, 255, 0.1); }
+  /* La sección actual se marca con una "píldora" blanca */
+  .menu-lista a.activa { background: #ffffff; color: var(--verde-menu); }
+
+  /* Espacio libre entre las opciones y "Cerrar sesión": ahí van
+     dos huellitas blancas muy suaves */
+  .menu-huellas {
+    display: block;
+    position: relative;
+    flex: 1;
+    min-height: 40px;
+    overflow: hidden;
+    color: #ffffff;
+    opacity: 0.1;
+    pointer-events: none;
+  }
+  .menu-huellas i { position: absolute; }
+  .menu-huellas i:nth-child(1) { width: 96px; height: 96px; left: -10px; bottom: 30px; transform: rotate(-16deg); }
+  .menu-huellas i:nth-child(2) { width: 60px; height: 60px; right: 18px; bottom: 120px; transform: rotate(14deg); }
+
+  .menu-salir {
+    margin-top: 0;
+    color: rgba(255, 255, 255, 0.92);
+    border-top: none;
+    border-radius: 12px;
+  }
+  .menu-salir:hover { background: rgba(255, 255, 255, 0.1); }
+
+  /* En el computador no hace falta la barra flotante ni la capa oscura */
+  .barra-movil,
+  .velo { display: none !important; }
+
+  .toast { bottom: 32px; left: calc(50% + 125px); }
+
+  /* Tarjetas de resumen: 4 grandes, con ícono de color */
+  .rejilla-resumen { grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .resumen { padding: 20px; background: #ffffff; border-radius: 20px; }
+  .resumen .punto { display: none; }
+  .resumen .icono-caja {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    color: #ffffff;
+    border-radius: 12px;
+  }
+  .resumen .numero { margin-top: 18px; font-size: 30px; }
+  .resumen .etiqueta { margin-top: 4px; font-size: 15px; color: #374151; }
+}
