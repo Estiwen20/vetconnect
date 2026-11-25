@@ -1,0 +1,610 @@
+/* =====================================================================
+   VetConnect (React) - Estilos de la página de bienvenida
+   Archivo: frontend-react/src/pages/landing.css
+
+   Qué hace este archivo:
+   Son los estilos de la página de entrada (barra superior, bienvenida,
+   qué ofrece, guía, banda final y ventana de inicio de sesión).
+
+   Todas las reglas empiezan con ".landing" para que SOLO afecten a esta
+   página y no se mezclen con los estilos de las pantallas internas
+   (estilos.css), que usan algunos nombres iguales (.btn, .campo, ...).
+   Los colores y las letras (--verde, --fuente, etc.) salen de estilos.css.
+   ===================================================================== */
+
+/* ===============================================================
+       1. COLORES Y BASE
+       El verde (#13a959) es el mismo del logo. Si quieres cambiar los
+       colores de toda la página, solo cambias estos valores.
+       =============================================================== */
+    
+
+    /* Reinicia márgenes y hace que el tamaño de las cajas sea predecible */
+    .landing * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* El scroll suave y el margen hacen que al tocar "Qué ofrece" la
+       página baje con animación y sin quedar tapada por la barra */
+    html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+
+    .landing {
+      font-family: var(--fuente);
+      color: var(--texto);
+      line-height: 1.5;
+      background: #ffffff;
+    }
+
+    /* Clase para esconder elementos (la usa el JavaScript) */
+    .landing .oculto { display: none !important; }
+
+    /* ===============================================================
+       2. HUELLITAS DECORATIVAS
+       Son dibujos de huellas que se colocan de fondo, muy suaves, para
+       dar identidad sin estorbar el texto. Todas usan el mismo dibujo
+       (el molde --huella) y cambian de color y tamaño.
+       =============================================================== */
+    .landing .deco {
+      position: absolute;
+      z-index: 1;
+      fill: currentColor;
+      pointer-events: none;   /* no estorban al hacer clic */
+    }
+    .landing .deco-blanca { color: #ffffff; opacity: 0.13; }
+    .landing .deco-verde { color: var(--verde); opacity: 0.09; }
+
+    /* Huella usada como ícono (por ejemplo, en la barra superior) */
+    .landing .huella { width: 30px; height: 30px; fill: currentColor; }
+
+    /* Estilo común de los íconos de línea */
+    .landing .icono {
+      width: 26px;
+      height: 26px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ===============================================================
+       3. BOTONES
+       Se combinan clases, por ejemplo: class="btn btn-verde"
+       =============================================================== */
+    .landing .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 42px;
+      padding: 0 22px;
+      font-family: var(--fuente);
+      font-size: 15px;
+      font-weight: 600;
+      border: 2px solid transparent;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, transform 0.1s, box-shadow 0.2s;
+    }
+    .landing .btn:active { transform: scale(0.97); }
+
+    /* Botón verde sólido */
+    .landing .btn-verde { background: var(--verde); color: #ffffff; }
+    .landing .btn-verde:hover { background: var(--verde-oscuro); }
+
+    /* Botón blanco con borde verde */
+    .landing .btn-borde { background: #ffffff; color: var(--verde-oscuro); border-color: var(--verde); }
+    .landing .btn-borde:hover { background: var(--verde-claro); }
+
+    /* Botones para usar sobre fondo verde */
+    .landing .btn-blanco { background: #ffffff; color: var(--verde-oscuro); }
+    .landing .btn-blanco:hover { box-shadow: 0 8px 20px rgba(0, 0, 0, 0.18); }
+    .landing .btn-borde-blanco { background: transparent; color: #ffffff; border-color: rgba(255, 255, 255, 0.85); }
+    .landing .btn-borde-blanco:hover { background: rgba(255, 255, 255, 0.14); }
+
+    .landing .btn-grande { height: 52px; padding: 0 30px; font-size: 16px; }
+
+    /* ===============================================================
+       4. BARRA SUPERIOR
+       Se queda fija arriba al bajar por la página.
+       =============================================================== */
+    .landing .barra-superior {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--borde);
+    }
+    .landing .barra-contenido {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      max-width: 1140px;
+      height: 68px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+    .landing .marca-barra {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--fuente-titulo);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--verde-oscuro);
+      text-decoration: none;
+    }
+    .landing .marca-barra .huella { color: var(--verde); }
+
+    .landing .enlaces { display: flex; gap: 26px; margin-left: 10px; }
+    .landing .enlaces a {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--titulo);
+      text-decoration: none;
+    }
+    .landing .enlaces a:hover { color: var(--verde-oscuro); }
+
+    /* Los botones de la derecha */
+    .landing .barra-botones { display: flex; gap: 10px; margin-left: auto; }
+
+    /* ===============================================================
+       5. BLOQUE DE BIENVENIDA (HERO)
+       Fondo verde con huellitas, texto a la izquierda y logo a la
+       derecha. En celular pasa a una sola columna.
+       =============================================================== */
+    .landing .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 76px 20px 110px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #13a959 0%, #0f9a50 60%, #0b8a46 100%);
+    }
+    /* Curva blanca en la parte de abajo, para que el verde termine suave */
+    .landing .hero::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      z-index: 2;
+      height: 56px;
+      background: #ffffff;
+      border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+    }
+
+    .landing .hero-contenido {
+      position: relative;
+      z-index: 3;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 40px;
+      align-items: center;
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+
+    .landing .etiqueta {
+      display: inline-block;
+      margin-bottom: 18px;
+      padding: 6px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+    }
+    .landing .hero h1 {
+      margin-bottom: 18px;
+      font-family: var(--fuente-titulo);
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 700;
+      line-height: 1.12;
+    }
+    .landing .hero p.texto {
+      max-width: 520px;
+      margin-bottom: 28px;
+      font-size: 18px;
+      opacity: 0.95;
+    }
+    .landing .hero-botones { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    /* Lista corta de ventajas con su "check" */
+    .landing .ventajas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 24px;
+      margin-top: 28px;
+      font-size: 14px;
+      font-weight: 500;
+      list-style: none;
+    }
+    .landing .ventajas li { display: flex; align-items: center; gap: 8px; }
+    .landing .ventajas .icono { width: 18px; height: 18px; stroke-width: 2.6; }
+
+    /* Logo a la derecha, con un círculo suave detrás */
+    .landing .hero-logo { position: relative; display: grid; place-items: center; min-height: 260px; }
+    .landing .hero-logo::before {
+      content: "";
+      position: absolute;
+      width: min(100%, 360px);
+      aspect-ratio: 1;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 50%;
+    }
+    .landing .hero-logo img {
+      position: relative;
+      width: 100%;
+      max-width: 340px;
+      filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.14));
+    }
+
+    /* ===============================================================
+       6. SECCIONES GENERALES (títulos y contenedor)
+       =============================================================== */
+    .landing .seccion { position: relative; overflow: hidden; padding: 76px 20px; }
+    .landing .seccion-suave { background: #f4fbf7; }
+    .landing .contenedor { position: relative; z-index: 2; max-width: 1140px; margin: 0 auto; }
+
+    .landing .encabezado-seccion { max-width: 640px; margin: 0 auto 44px; text-align: center; }
+    .landing .sobretitulo {
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: var(--verde-oscuro);
+      text-transform: uppercase;
+    }
+    .landing .encabezado-seccion h2 {
+      margin-bottom: 12px;
+      font-family: var(--fuente-titulo);
+      font-size: clamp(26px, 3.4vw, 36px);
+      line-height: 1.2;
+      color: var(--titulo);
+    }
+    .landing .encabezado-seccion p { font-size: 17px; color: var(--gris); }
+
+    /* ===============================================================
+       7. QUÉ OFRECE (tarjetas de funciones)
+       =============================================================== */
+    .landing .rejilla-funciones {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+    }
+    .landing .funcion {
+      padding: 26px 24px;
+      background: #ffffff;
+      border: 1px solid var(--borde);
+      border-radius: 20px;
+      transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    }
+    .landing .funcion:hover {
+      transform: translateY(-4px);
+      border-color: #b9e3c9;
+      box-shadow: 0 14px 30px rgba(19, 169, 89, 0.14);
+    }
+    .landing .funcion .icono-caja {
+      display: grid;
+      place-items: center;
+      width: 54px;
+      height: 54px;
+      margin-bottom: 16px;
+      color: var(--verde-oscuro);
+      background: var(--verde-claro);
+      border-radius: 16px;
+    }
+    .landing .funcion .huella { width: 28px; height: 28px; }
+    .landing .funcion h3 {
+      margin-bottom: 8px;
+      font-family: var(--fuente-titulo);
+      font-size: 18px;
+      color: var(--titulo);
+    }
+    .landing .funcion p { font-size: 15px; color: var(--gris); }
+
+    /* ===============================================================
+       8. GUÍA RÁPIDA (pasos numerados)
+       =============================================================== */
+    .landing .pasos { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+    .landing .paso { position: relative; padding: 4px 10px; text-align: center; }
+    .landing .paso .numero {
+      display: grid;
+      place-items: center;
+      width: 64px;
+      height: 64px;
+      margin: 0 auto 16px;
+      font-family: var(--fuente-titulo);
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--verde);
+      border-radius: 50%;
+      box-shadow: 0 8px 18px rgba(19, 169, 89, 0.3);
+    }
+    /* Línea punteada que une un paso con el siguiente */
+    .landing .paso:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      top: 36px;
+      left: calc(50% + 44px);
+      width: calc(100% - 88px + 20px);
+      border-top: 2px dashed #b9e3c9;
+    }
+    .landing .paso h3 {
+      margin-bottom: 6px;
+      font-family: var(--fuente-titulo);
+      font-size: 17px;
+      color: var(--titulo);
+    }
+    .landing .paso p { font-size: 15px; color: var(--gris); }
+
+    /* ===============================================================
+       9. BANDA FINAL (llamado a la acción) Y PIE DE PÁGINA
+       =============================================================== */
+    .landing .seccion-cta { padding: 0 20px 80px; }
+    .landing .cta-caja {
+      position: relative;
+      overflow: hidden;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 56px 28px;
+      color: #ffffff;
+      text-align: center;
+      background: linear-gradient(135deg, #0d8a47 0%, #13a959 100%);
+      border-radius: 28px;
+    }
+    .landing .cta-caja h2 {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 10px;
+      font-family: var(--fuente-titulo);
+      font-size: clamp(24px, 3.2vw, 34px);
+    }
+    .landing .cta-caja p { position: relative; z-index: 2; margin-bottom: 26px; font-size: 17px; opacity: 0.95; }
+    .landing .cta-caja .hero-botones { position: relative; z-index: 2; justify-content: center; }
+
+    .landing .pie {
+      padding: 28px 20px;
+      font-size: 14px;
+      color: var(--gris);
+      text-align: center;
+      border-top: 1px solid var(--borde);
+    }
+
+    /* ===============================================================
+       10. VENTANA EMERGENTE (inicio de sesión y registro)
+       =============================================================== */
+    .landing .acceso-fondo {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(8, 48, 28, 0.55);
+      backdrop-filter: blur(3px);
+    }
+    .landing .acceso-fondo.visible { display: flex; }
+
+    .landing .acceso-modal {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      max-height: 92vh;
+      padding: 34px 28px 28px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #b9e3c9 transparent;
+      background: #ffffff;
+      border-radius: 24px;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.3);
+      animation: aparecer 0.25s ease;
+    }
+    @keyframes aparecer {
+      from { opacity: 0; transform: translateY(14px) scale(0.98); }
+      to   { opacity: 1; transform: none; }
+    }
+    /* Huella grande y muy suave en la esquina de la ventana */
+    .landing .acceso-modal .deco { right: 16px; bottom: 16px; width: 110px; transform: rotate(-16deg); }
+
+    .landing .acceso-cerrar {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 3;
+      width: 36px;
+      height: 36px;
+      font-size: 22px;
+      line-height: 1;
+      color: var(--verde-oscuro);
+      background: var(--verde-claro);
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .landing .acceso-cerrar:hover { background: #d2f0df; }
+
+    .landing .acceso-cabecera { position: relative; z-index: 2; margin-bottom: 22px; text-align: center; }
+    .landing .acceso-cabecera .huella { width: 38px; height: 38px; color: var(--verde); }
+    .landing .acceso-cabecera h2 {
+      font-family: var(--fuente-titulo);
+      font-size: 24px;
+      color: var(--verde-oscuro);
+    }
+    .landing .acceso-cabecera p { margin-top: 4px; font-size: 14px; color: var(--gris); }
+
+    /* Pestañas (Iniciar sesión / Crear cuenta) */
+    .landing .pestanas {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      margin-bottom: 20px;
+      padding: 4px;
+      background: var(--verde-claro);
+      border-radius: 14px;
+    }
+    .landing .pestanas button {
+      flex: 1;
+      padding: 11px 8px;
+      font-family: var(--fuente);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gris);
+      background: transparent;
+      border: none;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .landing .pestanas button.activa {
+      color: var(--verde-oscuro);
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Campos del formulario */
+    .landing .formulario { position: relative; z-index: 2; }
+    .landing .campo { margin-bottom: 16px; }
+    .landing .campo label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+    .landing .campo input,
+.landing .campo select {
+      width: 100%;
+      height: 48px;
+      padding: 0 14px;
+      font-family: var(--fuente);
+      font-size: 16px;
+      color: var(--texto);
+      background: #ffffff;
+      border: 1.5px solid var(--borde);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .landing .campo input:focus,
+.landing .campo select:focus {
+      border-color: var(--verde);
+      box-shadow: 0 0 0 4px rgba(19, 169, 89, 0.15);
+    }
+
+    /* Campo de contraseña con su botón "Mostrar" */
+    .landing .campo-clave { position: relative; }
+    .landing .campo-clave input { padding-right: 84px; }
+    .landing .btn-ojo {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      height: 36px;
+      padding: 0 12px;
+      font-family: var(--fuente);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--verde-oscuro);
+      background: transparent;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .landing .btn-ojo:hover { background: var(--verde-claro); }
+
+    .landing .btn-enviar {
+      width: 100%;
+      height: 50px;
+      margin-top: 6px;
+      font-family: var(--fuente);
+      font-size: 16px;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--verde);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .landing .btn-enviar:hover { background: var(--verde-oscuro); }
+    .landing .btn-enviar:active { transform: scale(0.98); }
+    /* Mientras se espera la respuesta del servidor, el botón se apaga */
+    .landing .btn-enviar:disabled { background: #8fd5ad; cursor: wait; }
+
+    
+    
+
+    /* Caja de mensajes (errores y confirmaciones del servidor) */
+    .landing .mensaje {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.4;
+      border-radius: 12px;
+    }
+    .landing .mensaje.error { background: var(--error-fondo); color: var(--error-texto); }
+    .landing .mensaje.exito { background: var(--exito-fondo); color: var(--exito-texto); }
+
+    /* Vista de bienvenida (cuando ya iniciaste sesión) */
+    
+    
+    
+    
+
+    /* ===============================================================
+       11. ADAPTACIÓN A TABLET Y CELULAR
+       =============================================================== */
+    /* Tablet: las tarjetas pasan a 2 columnas y los pasos también */
+    @media (max-width: 960px) {
+      .landing .rejilla-funciones { grid-template-columns: repeat(2, 1fr); }
+      .landing .pasos { grid-template-columns: repeat(2, 1fr); gap: 32px 20px; }
+      .landing .paso:not(:last-child)::after { display: none; }
+    }
+
+    /* Celular: una sola columna y barra superior más compacta */
+    @media (max-width: 720px) {
+      .landing .enlaces { display: none; }
+      .landing .barra-contenido { gap: 12px; height: 62px; padding: 0 14px; }
+      .landing .marca-barra { font-size: 19px; }
+      .landing .marca-barra .huella { width: 26px; height: 26px; }
+      .landing .barra-botones .btn { height: 38px; padding: 0 14px; font-size: 14px; }
+
+      .landing .hero { padding: 48px 20px 90px; }
+      .landing .hero-contenido { grid-template-columns: 1fr; gap: 28px; text-align: center; }
+      .landing .hero p.texto { margin-left: auto; margin-right: auto; font-size: 16px; }
+      .landing .hero-botones,
+.landing .ventajas { justify-content: center; }
+      .landing .hero-logo { order: -1; min-height: 200px; }
+      .landing .hero-logo img { max-width: 250px; }
+
+      .landing .seccion { padding: 56px 20px; }
+      .landing .rejilla-funciones { grid-template-columns: 1fr; }
+      .landing .pasos { grid-template-columns: 1fr; }
+      .landing .cta-caja { padding: 44px 22px; }
+    }
+
+    /* Celulares muy angostos: se oculta la palabra "Registrarse" de la barra
+       porque ya está en el bloque de bienvenida */
+    @media (max-width: 420px) {
+      .landing #btn-barra-registro { display: none; }
+    }
+
+
+/* ===============================================================
+   HUELLITAS (adaptación a React)
+   La huella es un <span class="huella"> que usa el molde --huella
+   definido en estilos.css y toma el color del texto. Cada huella
+   decorativa lleva su tamaño y posición en el propio elemento.
+   =============================================================== */
+.landing .huella {
+  display: inline-block;
+  flex: none;
+  background: currentColor;
+  -webkit-mask-image: var(--huella);
+  mask-image: var(--huella);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+.landing .acceso-modal .deco { height: 110px; }

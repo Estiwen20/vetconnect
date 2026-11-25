@@ -1,0 +1,100 @@
+/* =====================================================================
+   VetConnect (React) - Estilos de la pantalla de inicio
+   Archivo: frontend-react/src/pages/inicio.css
+
+   Qué hace este archivo:
+   Pone la portada de VetConnect como fondo de la pantalla de inicio y
+   hace que el saludo, las tarjetas de resumen y el aviso se vean como
+   "vidrio" blanco, para que contrasten bien sobre la imagen.
+
+   Las reglas de las tarjetas empiezan con ".pagina-inicio" para que
+   SOLO afecten a esta pantalla (en React todos los estilos son
+   globales y, sin eso, también cambiarían las otras pantallas).
+   ===================================================================== */
+
+
+/* ---------------------------------------------------------------
+   PORTADA COMO FONDO
+   La imagen (public/img/portada.jpg) queda fija detrás de toda la
+   pantalla. Encima lleva una capa clara semitransparente para que
+   las tarjetas y los textos se lean bien. Si quieres que la
+   portada se vea más fuerte, baja el .35 (por ejemplo a .2);
+   si la quieres más suave, súbelo (por ejemplo a .6).
+
+   El z-index negativo la manda detrás de todo el contenido (las
+   huellitas, el menú y las tarjetas quedan por encima).
+   --------------------------------------------------------------- */
+.fondo-portada {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: #f6f8f6;
+  background-image:
+    linear-gradient(rgba(246, 248, 246, 0.35), rgba(246, 248, 246, 0.35)),
+    url('/img/portada.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+
+/* ---------------------------------------------------------------
+   CONTRASTE SOBRE EL FONDO
+   Las tarjetas y el aviso se ven como "vidrio" blanco: casi
+   opacos, con un poco de desenfoque detrás y sombra suave, para
+   que se despeguen de la portada y se lean bien.
+   --------------------------------------------------------------- */
+
+/* Saludo y fecha dentro de un panel claro. Los textos van siempre
+   oscuros (en celular, el estilo general los pone blancos porque
+   normalmente van sobre el verde, y aquí el panel es claro). */
+.pagina-inicio .encabezado-pagina {
+  display: inline-block;
+  padding: 14px 24px;
+  color: var(--titulo);
+  background: rgba(255, 255, 255, 0.88);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 18px;
+  box-shadow: 0 6px 20px rgba(20, 60, 40, 0.12);
+}
+.pagina-inicio .encabezado-pagina p {
+  color: #374151;
+  opacity: 1;
+}
+
+/* Tarjetas de resumen */
+.pagina-inicio .resumen {
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-top: 4px solid var(--acento, #21704a);
+  border-radius: 20px;
+  box-shadow: 0 10px 28px rgba(20, 60, 40, 0.16);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.pagina-inicio .resumen:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 32px rgba(20, 60, 40, 0.22);
+}
+
+/* Franja de color de cada tarjeta (igual a su ícono) */
+.pagina-inicio .rejilla-resumen .resumen:nth-child(1) { --acento: #7b84d6; }
+.pagina-inicio .rejilla-resumen .resumen:nth-child(2) { --acento: #b052cc; }
+.pagina-inicio .rejilla-resumen .resumen:nth-child(3) { --acento: #f5a02e; }
+.pagina-inicio .rejilla-resumen .resumen:nth-child(4) { --acento: #ee6b6b; }
+
+/* Aviso: blanco casi sólido con borde verde a la izquierda */
+.pagina-inicio .aviso {
+  background: rgba(255, 255, 255, 0.95);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: #1f3a2d;
+  border: 1px solid #cfe5d6;
+  border-left: 6px solid #21704a;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(20, 60, 40, 0.14);
+}

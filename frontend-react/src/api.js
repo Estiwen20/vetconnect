@@ -1,0 +1,118 @@
+// =====================================================================
+// VetConnect (React) - Sesión y llamadas al servidor
+// Archivo: frontend-react/src/api.js
+//
+// Qué hace este archivo:
+// Reúne en un solo lugar todo lo que las pantallas necesitan para
+// hablar con el servidor y recordar quién inició sesión:
+//   - leerSesion / guardarSesion / cerrarSesion: manejan el "pase de
+//     entrada" (token) y los datos del usuario, guardados en el navegador
+//   - api(url, opciones): hace una petición al servidor enviando el
+//     token (para las rutas que piden sesión iniciada)
+//   - iniciarSesion y registrarse: llaman a las rutas públicas del login
+//
+// Las pantallas lo usan así:
+//   import { api } from './api.js'
+//   const { ok, datos } = await api('/api/veterinarios')
+// =====================================================================
+
+// Nombres con los que se guardan los datos en el navegador
+// (los mismos que usaba la versión en HTML)
+const CLAVE_TOKEN = 'vc_token'
+const CLAVE_USUARIO = 'vc_usuario'
+
+// ---------------------------------------------------------------------
+// SESIÓN
+// ---------------------------------------------------------------------
+
+// Lee la sesión guardada. Devuelve el usuario ({ id, correo, rol }) si
+// hay sesión, o null si no la hay.
+export function leerSesion() {
+  try {
+    const token = localStorage.getItem(CLAVE_TOKEN)
+    const usuario = JSON.parse(localStorage.getItem(CLAVE_USUARIO))
+    return token && usuario ? usuario : null
+  } catch (error) {
+    return null // si los datos guardados están dañados, se ignoran
+  }
+}
+
+// Guarda el token y el usuario después de iniciar sesión
+export function guardarSesion(token, usuario) {
+  localStorage.setItem(CLAVE_TOKEN, token)
+  localStorage.setItem(CLAVE_USUARIO, JSON.stringify(usuario))
+}
+
+// Borra la sesión guardada (cerrar sesión)
+export function cerrarSesion() {
+  localStorage.removeItem(CLAVE_TOKEN)
+  localStorage.removeItem(CLAVE_USUARIO)
+}
+
+// ---------------------------------------------------------------------
+// PETICIONES AL SERVIDOR
+// ---------------------------------------------------------------------
+
+// Función interna que hace la petición. Si "conToken" es true, envía el
+// token de la sesión. Si el cuerpo (body) es un objeto, lo convierte a
+// JSON automáticamente.
+async function peticion(url, opciones = {}, conToken = true) {
+  const headers = { 'Content-Type': 'application/json' }
+  if (conToken) {
+    headers['Authorization'] = 'Bearer ' + localStorage.getItem(CLAVE_TOKEN)
+  }
+
+  const body =
+    opciones.body !== undefined && typeof opciones.body !== 'string'
+      ? JSON.stringify(opciones.body)
+      : opciones.body
+
+  const respuesta = await fetch(url, { ...opciones, headers, body })
+
+  // Si el servidor no responde JSON válido, usamos un objeto vacío
+  const datos = await respuesta.json().catch(() => ({}))
+  return { respuesta, ok: respuesta.ok, datos }
+}
+
+// Petición para las rutas que piden sesión iniciada (veterinarios,
+// mascotas, etc.). Devuelve { ok: true/false, datos: lo que respondió
+// el servidor }. Si el token venció (error 401), cierra la sesión y
+// lleva a la página de bienvenida.
+export async function api(url, opciones = {}) {
+  const { respuesta, ok, datos } = await peticion(url, opciones, true)
+
+  if (respuesta.status === 401) {
+    cerrarSesion()
+    window.location.replace('/')
+    return { ok: false, datos: { mensaje: 'Tu sesión expiró' } }
+  }
+
+  return { ok, datos }
+}
+
+// ---------------------------------------------------------------------
+// LOGIN Y REGISTRO
+// Estas dos rutas son públicas: no llevan token, y un error 401 aquí
+// solo significa "contraseña incorrecta", no "sesión vencida".
+// ---------------------------------------------------------------------
+
+// Inicia sesión. Si las credenciales son correctas, guarda la sesión.
+export async function iniciarSesion(correo, password) {
+  const { ok, datos } = await peticion(
+    '/api/auth/login',
+    { method: 'POST', body: { correo, password } },
+    false
+  )
+  if (ok) guardarSesion(datos.token, datos.usuario)
+  return { ok, datos }
+}
+
+// Crea una cuenta nueva (no inicia sesión por sí sola)
+export async function registrarse(correo, password, rol) {
+  const { ok, datos } = await peticion(
+    '/api/auth/registro',
+    { method: 'POST', body: { correo, password, rol } },
+    false
+  )
+  return { ok, datos }
+}

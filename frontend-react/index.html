@@ -1,0 +1,34 @@
+<!doctype html>
+<!--
+  =====================================================================
+  VetConnect (React) - Página base
+  Archivo: frontend-react/index.html
+
+  Qué hace este archivo:
+  Es la única página HTML de toda la app en React. Todas las pantallas
+  se dibujan dentro del <div id="root">, que React llena con
+  JavaScript (empezando por src/main.jsx).
+  =====================================================================
+-->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Hace que la página se adapte al ancho del celular -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>VetConnect</title>
+
+    <!-- Tipografías: Poppins para títulos e Inter para el resto.
+         Necesitan internet; si no cargan, se usa la letra del sistema. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Aquí es donde React dibuja la app -->
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
