@@ -53,7 +53,7 @@ const MENU = [
       </>
     ),
   },
-  { id: 'mascotas', texto: 'Mascotas', ruta: '/mascotas', lista: false, relleno: true },
+  { id: 'mascotas', texto: 'Mascotas', ruta: '/mascotas', lista: true, relleno: true },
   {
     id: 'historias', texto: 'Historias clínicas', ruta: '/historias', lista: false,
     icono: (

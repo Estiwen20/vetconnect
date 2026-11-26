@@ -229,3 +229,23 @@
 
 /* Ícono genérico (persona) dentro del círculo cuando todavía no hay foto */
 .avatar .icono { width: 45%; height: 45%; }
+
+
+/* ---------------------------------------------------------------------
+   7. DETALLES EXTRA DE LAS FICHAS
+   - .dato-nota: línea pequeña y gris debajo del valor de un dato
+   - .ficha-aparte: recuadro que ocupa toda la fila, para destacar un
+     grupo de datos (por ejemplo, el propietario de una mascota)
+   --------------------------------------------------------------------- */
+.dato-nota {
+  display: block;
+  margin-top: 1px;
+  font-size: 12.5px;
+  color: var(--gris);
+}
+.ficha-aparte {
+  grid-column: 1 / -1;
+  padding: 12px 14px;
+  background: #f4faf6;
+  border-radius: 14px;
+}

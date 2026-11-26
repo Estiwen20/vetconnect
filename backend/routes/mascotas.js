@@ -20,8 +20,8 @@
 //     mascota el documento del propietario ya existe, se reutiliza ese
 //     propietario (y se actualizan sus datos) en vez de duplicarlo.
 //   - Todas las rutas exigen sesión iniciada (ver verificarToken).
-//   - La mascota puede tener una foto (opcional), guardada como texto en la
-//     columna "foto" de la tabla mascotas.
+//   - La foto de la mascota se maneja aparte, con las rutas de fotos.js
+//     (POST y DELETE /api/fotos/mascotas/:id).
 // =====================================================================
 
 const express = require('express');
@@ -43,13 +43,18 @@ router.use(verificarToken);
 //   - La fecha de nacimiento se convierte a texto "AAAA-MM-DD" para que
 //     no cambie de día por las zonas horarias.
 //   - El peso se convierte a número normal.
+//   - La foto llega como la dirección de la imagen (por ejemplo
+//     /uploads/mascotas/abc.jpg), o null si la mascota no tiene foto.
+//     La foto se sube y se quita con las rutas de fotos.js.
 // ---------------------------------------------------------------------
 const CONSULTA_BASE = `
   SELECT m.id, m.nombre, m.especie, m.raza, m.sexo,
          to_char(m.fecha_nacimiento, 'YYYY-MM-DD') AS fecha_nacimiento,
          m.edad_aproximada,
          m.peso_kg::float8 AS peso_kg,
-         m.color_senas, m.discapacidad, m.alergia_medicamento, m.foto,
+         m.color_senas, m.discapacidad, m.alergia_medicamento,
+         CASE WHEN m.foto_archivo IS NULL THEN NULL
+              ELSE '/uploads/mascotas/' || m.foto_archivo END AS foto,
          json_build_object(
            'id', p.id,
            'nombre_completo', p.nombre_completo,
@@ -69,11 +74,6 @@ const ESPECIES = ['perro', 'gato'];     // solo se manejan perros y gatos
 const SEXOS = ['macho', 'hembra'];
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;  // algo@algo.algo
 const FORMATO_FECHA = /^\d{4}-\d{2}-\d{2}$/;           // 2021-03-15
-// La foto llega como texto "data:image/jpeg;base64,...." (la pantalla ya la
-// redujo). Se acepta JPG, PNG o WEBP y un máximo de 400.000 caracteres
-// (unos 300 KB), para que la base de datos no se llene de fotos enormes.
-const FORMATO_FOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
-const MAX_FOTO = 400000;
 
 // Largo máximo de cada texto (coincide con lo que acepta la base de
 // datos). Cada uno lleva su nombre legible para el mensaje de error.
@@ -131,7 +131,6 @@ function validarMascota(body, esEdicion = false) {
   const colorSenas = limpiar(body.color_senas);
   const discapacidad = limpiar(body.discapacidad);
   const alergia = limpiar(body.alergia_medicamento);
-  const foto = limpiar(body.foto);
 
   // Datos del propietario (el documento se guarda sin espacios)
   const propNombre = limpiar(prop.nombre_completo);
@@ -205,16 +204,6 @@ function validarMascota(body, esEdicion = false) {
     }
   }
 
-  // 6. Foto (opcional): debe ser una imagen válida y no muy pesada
-  if (foto) {
-    if (foto.length > MAX_FOTO) {
-      return { error: 'La foto es demasiado pesada. Prueba con otra más pequeña' };
-    }
-    if (!FORMATO_FOTO.test(foto)) {
-      return { error: 'La foto no es válida. Usa una imagen JPG, PNG o WEBP' };
-    }
-  }
-
   // Todo bien: devuelve los datos limpios. Lo que venga vacío y sea
   // opcional se guarda como null (vacío) en la base de datos.
   return {
@@ -230,7 +219,6 @@ function validarMascota(body, esEdicion = false) {
         color_senas: colorSenas || null,
         discapacidad: discapacidad || null,
         alergia_medicamento: alergia || null,
-        foto: foto || null,
       },
       propietario: {
         nombre_completo: propNombre,
@@ -318,13 +306,13 @@ router.post('/', async (req, res) => {
     const nueva = await cliente.query(
       `INSERT INTO mascotas
          (propietario_id, nombre, especie, raza, sexo, fecha_nacimiento,
-          edad_aproximada, peso_kg, color_senas, discapacidad, alergia_medicamento, foto)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+          edad_aproximada, peso_kg, color_senas, discapacidad, alergia_medicamento)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING id`,
       [
         propietario.rows[0].id, m.nombre, m.especie, m.raza, m.sexo,
         m.fecha_nacimiento, m.edad_aproximada, m.peso_kg, m.color_senas,
-        m.discapacidad, m.alergia_medicamento, m.foto,
+        m.discapacidad, m.alergia_medicamento,
       ]
     );
 
@@ -430,13 +418,12 @@ router.put('/:id', async (req, res) => {
       `UPDATE mascotas SET
          nombre = $1, especie = $2, raza = $3, sexo = $4,
          fecha_nacimiento = $5, edad_aproximada = $6, peso_kg = $7,
-         color_senas = $8, discapacidad = $9, alergia_medicamento = $10,
-         foto = $11
-       WHERE id = $12`,
+         color_senas = $8, discapacidad = $9, alergia_medicamento = $10
+       WHERE id = $11`,
       [
         m.nombre, m.especie, m.raza, m.sexo, m.fecha_nacimiento,
         m.edad_aproximada, m.peso_kg, m.color_senas, m.discapacidad,
-        m.alergia_medicamento, m.foto, id,
+        m.alergia_medicamento, id,
       ]
     );
 
