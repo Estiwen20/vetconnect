@@ -36,7 +36,9 @@ export default function Ventana({ titulo, onCerrar, children }) {
     document.body.style.overflow = 'hidden'
 
     function alPulsarTecla(evento) {
-      if (evento.key === 'Escape') cerrarRef.current()
+      // Si hay una foto en grande abierta, la tecla Esc cierra esa foto
+      // (lo hace el visor) y la ventana se queda abierta
+      if (evento.key === 'Escape' && !document.querySelector('.visor-fondo')) cerrarRef.current()
     }
     document.addEventListener('keydown', alPulsarTecla)
 

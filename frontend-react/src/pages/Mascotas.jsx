@@ -5,8 +5,9 @@
 // Qué hace este archivo:
 // Es la pantalla para manejar a los pacientes de la veterinaria y a sus
 // dueños:
-//   - Ver las mascotas en fichas, con su foto (o una huellita) y los
-//     datos de su propietario
+//   - Ver las mascotas en tarjetas pequeñas, con su foto (o una huellita) y
+//     el nombre de su propietario
+//   - Tocar una tarjeta para ver su ficha completa; tocar la foto para verla en grande
 //   - Filtrar por especie (Todas, Perros o Gatos)
 //   - Buscar por nombre, raza, señas o datos del propietario
 //   - Registrar una mascota nueva junto con su propietario. Si el
@@ -25,7 +26,7 @@ import { normalizar } from '../utils.js'
 import { useAviso } from '../components/Layout.jsx'
 import Ventana from '../components/Ventana.jsx'
 import CampoFoto from '../components/CampoFoto.jsx'
-import { Avatar, Chip, Dato, Ficha } from '../components/Ficha.jsx'
+import { Avatar, Chip, Dato, FichaCompacta, Perfil } from '../components/Ficha.jsx'
 
 // ---------------------------------------------------------------------
 // FUNCIONES DE AYUDA PARA MOSTRAR LOS DATOS
@@ -452,18 +453,47 @@ function FormularioMascota({ mascota, onCerrar, onGuardado }) {
 }
 
 // ---------------------------------------------------------------------
-// FICHA DE UNA MASCOTA
-// Cabeza: foto (o huellita), nombre, raza y etiquetas (especie, sexo y,
-// si tiene, una alerta de alergia). Cuerpo: edad, peso, señas, etc. Y al
-// final, un recuadro aparte con los datos del propietario.
+// TARJETA PEQUEÑA DE UNA MASCOTA (la de la lista)
+// Solo lo necesario para identificarla: foto (o huellita), nombre, raza,
+// propietario y etiquetas (especie y, si tiene, una alerta de alergia).
+// Al tocarla se abre su ficha completa.
 // ---------------------------------------------------------------------
-function FichaMascota({ m, alEditar }) {
+function TarjetaMascota({ m, alAbrir }) {
+  return (
+    <FichaCompacta
+      avatar={<Avatar foto={m.foto} nombre={m.nombre} tipo="mascota" ampliable />}
+      titulo={m.nombre}
+      subtitulo={m.raza}
+      linea={m.propietario.nombre_completo}
+      iconoLinea="persona"
+      etiquetas={
+        <>
+          <Chip color={m.especie === 'perro' ? 'azul' : 'morado'}>{capitalizar(m.especie)}</Chip>
+          {m.alergia_medicamento && (
+            <Chip color="rojo" icono="alerta">
+              Alergia
+            </Chip>
+          )}
+        </>
+      }
+      onAbrir={() => alAbrir(m)}
+    />
+  )
+}
+
+// ---------------------------------------------------------------------
+// FICHA COMPLETA DE UNA MASCOTA (dentro de una ventana)
+// Foto grande (se puede tocar para verla en grande), todas las etiquetas
+// y todos los datos: edad, peso, señas, discapacidad, alergia y, en un
+// recuadro aparte, los datos del propietario.
+// ---------------------------------------------------------------------
+function PerfilMascota({ m, onCerrar, onEditar }) {
   const p = m.propietario
   const contacto = [p.direccion, p.correo].filter(Boolean).join(' · ')
 
   return (
-    <Ficha
-      avatar={<Avatar foto={m.foto} nombre={m.nombre} tipo="mascota" />}
+    <Perfil
+      avatar={<Avatar foto={m.foto} nombre={m.nombre} tipo="mascota" grande ampliable />}
       titulo={m.nombre}
       subtitulo={m.raza}
       etiquetas={
@@ -478,9 +508,14 @@ function FichaMascota({ m, alEditar }) {
         </>
       }
       acciones={
-        <button type="button" className="btn btn-secundario btn-chico" onClick={() => alEditar(m)}>
-          Editar
-        </button>
+        <>
+          <button type="button" className="btn btn-secundario" onClick={onCerrar}>
+            Cerrar
+          </button>
+          <button type="button" className="btn btn-principal" onClick={onEditar}>
+            Editar
+          </button>
+        </>
       }
     >
       {m.fecha_nacimiento ? (
@@ -531,7 +566,7 @@ function FichaMascota({ m, alEditar }) {
           {contacto && <small className="dato-nota">{contacto}</small>}
         </Dato>
       </div>
-    </Ficha>
+    </Perfil>
   )
 }
 
@@ -551,6 +586,7 @@ export default function Mascotas() {
 
   // El formulario: { mascota } (null = nueva) o null si está cerrado
   const [formulario, setFormulario] = useState(null)
+  const [perfilId, setPerfilId] = useState(null) // la mascota cuya ficha está abierta
 
   // Pide la lista al servidor
   const cargar = useCallback(async () => {
@@ -632,10 +668,12 @@ export default function Mascotas() {
       mensaje = especie === 'perro' ? 'No hay perros registrados.' : 'No hay gatos registrados.'
     }
   } else {
-    fichas = resultados.map((m) => (
-      <FichaMascota key={m.id} m={m} alEditar={(mascota) => setFormulario({ mascota })} />
-    ))
+    fichas = resultados.map((m) => <TarjetaMascota key={m.id} m={m} alAbrir={(mascota) => setPerfilId(mascota.id)} />)
   }
+
+  // La mascota cuya ficha está abierta (se busca en la lista para que
+  // siempre muestre los datos más recientes)
+  const mascotaPerfil = perfilId !== null ? mascotas.find((x) => x.id === perfilId) : null
 
   return (
     <>
@@ -717,6 +755,20 @@ export default function Mascotas() {
           </section>
         )}
       </main>
+
+      {/* Ficha completa de la mascota (se abre al tocar su tarjeta) */}
+      {mascotaPerfil && (
+        <Ventana titulo="Ficha de la mascota" onCerrar={() => setPerfilId(null)}>
+          <PerfilMascota
+            m={mascotaPerfil}
+            onCerrar={() => setPerfilId(null)}
+            onEditar={() => {
+              setPerfilId(null)
+              setFormulario({ mascota: mascotaPerfil })
+            }}
+          />
+        </Ventana>
+      )}
 
       {/* La ventana va FUERA de <main> para que quede por encima del menú */}
       {formulario && (

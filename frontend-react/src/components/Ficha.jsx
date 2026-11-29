@@ -7,7 +7,12 @@
 // o mascota, para que todas las listas de la app se vean igual de
 // ordenadas. Los estilos están en tarjetas.css.
 //
-// Así se usan (ejemplo con un veterinario):
+// Las listas muestran tarjetas pequeñas (FichaCompacta): solo lo
+// necesario para identificar a cada uno. Al tocar una tarjeta se abre su
+// perfil completo (Perfil), y al tocar la foto, se ve en grande
+// (VisorFoto), como en WhatsApp.
+//
+// Así se usa la ficha completa (ejemplo con un veterinario):
 //
 //   <Ficha
 //     avatar={<Avatar foto={v.foto} nombre={v.nombre_completo} />}
@@ -20,7 +25,8 @@
 //   </Ficha>
 // =====================================================================
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 // ---------------------------------------------------------------------
 // ÍCONOS
@@ -85,6 +91,7 @@ const TRAZOS = {
       <circle cx="12" cy="4" r="2" />
     </>
   ),
+  flecha: <path d="m9 18 6-6-6-6" />,
   etiqueta: (
     <>
       <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" />
@@ -127,16 +134,17 @@ function iniciales(nombre) {
     .join('')
 }
 
-export function Avatar({ foto, nombre, tipo = 'persona', grande = false }) {
+export function Avatar({ foto, nombre, tipo = 'persona', grande = false, ampliable = false }) {
   // Si la foto no carga, se anota cuál fue para mostrar el respaldo
   const [fotoRota, setFotoRota] = useState(null)
+  const [visorAbierto, setVisorAbierto] = useState(false)
   const verFoto = foto && fotoRota !== foto
 
   // Color según el nombre (suma de sus letras)
   const suma = [...String(nombre ?? '')].reduce((total, letra) => total + letra.charCodeAt(0), 0)
   const color = PALETA[suma % PALETA.length]
 
-  return (
+  const circulo = (
     <div
       className={'avatar' + (grande ? ' avatar-grande' : '')}
       style={!verFoto && tipo === 'persona' ? { background: color.fondo, color: color.texto } : undefined}
@@ -149,6 +157,82 @@ export function Avatar({ foto, nombre, tipo = 'persona', grande = false }) {
         iniciales(nombre)
       )}
     </div>
+  )
+
+  // Con "ampliable" y una foto, el círculo es un botón: al tocarlo se
+  // abre la foto en grande. stopPropagation evita que el toque también
+  // abra la tarjeta que lo contiene.
+  if (ampliable && verFoto) {
+    return (
+      <>
+        <button
+          type="button"
+          className="avatar-boton"
+          aria-label={`Ver la foto de ${nombre}`}
+          title="Ver foto"
+          onClick={(evento) => {
+            evento.stopPropagation()
+            setVisorAbierto(true)
+          }}
+        >
+          {circulo}
+        </button>
+        {visorAbierto && <VisorFoto foto={foto} nombre={nombre} onCerrar={() => setVisorAbierto(false)} />}
+      </>
+    )
+  }
+
+  return circulo
+}
+
+// ---------------------------------------------------------------------
+// VISOR DE FOTO (la foto en grande, como en WhatsApp)
+// Se ve sobre toda la pantalla, con el fondo oscuro. Se cierra tocando
+// el fondo, con la X o con la tecla Esc.
+// Se dibuja directamente en <body> (createPortal) para que ninguna
+// tarjeta ni ventana pueda recortarlo o taparlo.
+// ---------------------------------------------------------------------
+export function VisorFoto({ foto, nombre, onCerrar }) {
+  const cerrarRef = useRef(onCerrar)
+  useEffect(() => {
+    cerrarRef.current = onCerrar
+  })
+
+  useEffect(() => {
+    function alPulsarTecla(evento) {
+      if (evento.key === 'Escape') cerrarRef.current()
+    }
+    document.addEventListener('keydown', alPulsarTecla)
+    return () => document.removeEventListener('keydown', alPulsarTecla)
+  }, [])
+
+  return createPortal(
+    <div
+      className="visor-fondo"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Foto de ${nombre}`}
+      onClick={(evento) => {
+        evento.stopPropagation()
+        onCerrar()
+      }}
+    >
+      <button
+        type="button"
+        className="visor-cerrar"
+        aria-label="Cerrar la foto"
+        onClick={(evento) => {
+          evento.stopPropagation()
+          onCerrar()
+        }}
+      >
+        &times;
+      </button>
+      {/* Tocar la foto misma no la cierra */}
+      <img className="visor-imagen" src={foto} alt={`Foto de ${nombre}`} onClick={(evento) => evento.stopPropagation()} />
+      <p className="visor-nombre">{nombre}</p>
+    </div>,
+    document.body
   )
 }
 
@@ -212,5 +296,81 @@ export function Ficha({ apagada = false, avatar, titulo, subtitulo, etiquetas, a
 
       {acciones && <div className="ficha-pie">{acciones}</div>}
     </article>
+  )
+}
+
+// ---------------------------------------------------------------------
+// FICHA COMPACTA (la tarjeta pequeña de las listas)
+// Muestra solo lo necesario para identificar a cada uno. Al tocarla se
+// llama a onAbrir (normalmente, para abrir su perfil completo).
+//   apagada    -> true para verla en gris (por ejemplo, un inhabilitado)
+//   avatar     -> el <Avatar /> (conviene pasarle ampliable)
+//   titulo     -> el nombre
+//   subtitulo  -> una línea debajo del nombre (opcional)
+//   linea      -> otra línea corta con un ícono, por ejemplo el propietario (opcional)
+//   iconoLinea -> el nombre del ícono de esa línea
+//   etiquetas  -> uno o varios <Chip /> (opcional)
+//   onAbrir    -> qué hacer al tocar la tarjeta
+// ---------------------------------------------------------------------
+export function FichaCompacta({ apagada = false, avatar, titulo, subtitulo, linea, iconoLinea, etiquetas, onAbrir }) {
+  return (
+    <article
+      className={'tarjeta-mini' + (apagada ? ' apagada' : '')}
+      role="button"
+      tabIndex={0}
+      aria-label={`Ver la ficha de ${titulo}`}
+      onClick={onAbrir}
+      onKeyDown={(evento) => {
+        // Con el teclado, Enter o espacio abren la tarjeta
+        if (evento.target === evento.currentTarget && (evento.key === 'Enter' || evento.key === ' ')) {
+          evento.preventDefault()
+          onAbrir()
+        }
+      }}
+    >
+      {avatar}
+      <div className="tarjeta-mini-texto">
+        <h3>{titulo}</h3>
+        {subtitulo && <p className="tarjeta-mini-sub">{subtitulo}</p>}
+        {linea && (
+          <p className="tarjeta-mini-linea">
+            <Icono nombre={iconoLinea} />
+            <span>{linea}</span>
+          </p>
+        )}
+        {etiquetas && <div className="chips">{etiquetas}</div>}
+      </div>
+      <span className="tarjeta-mini-flecha">
+        <Icono nombre="flecha" />
+      </span>
+    </article>
+  )
+}
+
+// ---------------------------------------------------------------------
+// PERFIL (la ficha completa, dentro de una ventana)
+// Foto grande centrada con el nombre y las etiquetas arriba, todos los
+// datos en el medio y los botones abajo.
+//   avatar    -> el <Avatar grande ampliable /> de la cabeza
+//   titulo    -> el nombre
+//   subtitulo -> una línea debajo del nombre (opcional)
+//   etiquetas -> uno o varios <Chip /> (opcional)
+//   acciones  -> los botones del pie (opcional)
+//   children  -> los <Dato /> del cuerpo
+// ---------------------------------------------------------------------
+export function Perfil({ avatar, titulo, subtitulo, etiquetas, acciones, children }) {
+  return (
+    <div className="perfil">
+      <div className="perfil-cabeza">
+        {avatar}
+        <h3>{titulo}</h3>
+        {subtitulo && <p className="ficha-subtitulo">{subtitulo}</p>}
+        {etiquetas && <div className="chips">{etiquetas}</div>}
+      </div>
+
+      <div className="ficha-cuerpo">{children}</div>
+
+      {acciones && <div className="perfil-pie">{acciones}</div>}
+    </div>
   )
 }

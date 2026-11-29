@@ -4,7 +4,8 @@
 //
 // Qué hace este archivo:
 // Es la pantalla para manejar al personal de la veterinaria:
-//   - Ver la lista en fichas, separada en dos pestañas: Activos e Inhabilitados
+//   - Ver la lista en tarjetas pequeñas, separada en dos pestañas: Activos e Inhabilitados
+//   - Tocar una tarjeta para ver el perfil completo; tocar la foto para verla en grande
 //   - Buscar veterinarios por nombre, documento, tarjeta profesional,
 //     especialidad, correo o teléfono
 //   - Registrar un veterinario nuevo con su horario de servicio y, si quiere, su foto (HU-2)
@@ -22,7 +23,7 @@ import { normalizar } from '../utils.js'
 import { useAviso } from '../components/Layout.jsx'
 import Ventana from '../components/Ventana.jsx'
 import CampoFoto from '../components/CampoFoto.jsx'
-import { Avatar, Chip, Dato, Ficha } from '../components/Ficha.jsx'
+import { Avatar, Chip, Dato, FichaCompacta, Perfil } from '../components/Ficha.jsx'
 
 const DIAS = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
 const DIAS_CORTOS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
@@ -307,6 +308,7 @@ export default function Veterinarios() {
   // confirmación de inhabilitar (el veterinario o null)
   const [formulario, setFormulario] = useState(null)
   const [porInhabilitar, setPorInhabilitar] = useState(null)
+  const [perfilId, setPerfilId] = useState(null) // el veterinario cuyo perfil está abierto
 
   // Pide la lista al servidor
   const cargar = useCallback(async () => {
@@ -418,60 +420,21 @@ export default function Veterinarios() {
     }
   } else {
     fichas = resultados.map((v) => (
-      <Ficha
+      <FichaCompacta
         key={v.id}
         apagada={!v.activo}
-        avatar={<Avatar foto={v.foto} nombre={v.nombre_completo} />}
+        avatar={<Avatar foto={v.foto} nombre={v.nombre_completo} ampliable />}
         titulo={v.nombre_completo}
         subtitulo={v.especialidad}
         etiquetas={<Chip color={v.activo ? 'verde' : 'gris'}>{v.activo ? 'Activo' : 'Inhabilitado'}</Chip>}
-        acciones={
-          <>
-            <button
-              type="button"
-              className="btn btn-secundario btn-chico"
-              onClick={() => setFormulario({ veterinario: v })}
-            >
-              Editar
-            </button>
-            <button
-              type="button"
-              className={`btn ${v.activo ? 'btn-peligro' : 'btn-principal'} btn-chico`}
-              onClick={() => alTocarEstado(v)}
-            >
-              {v.activo ? 'Inhabilitar' : 'Habilitar'}
-            </button>
-          </>
-        }
-      >
-        <Dato icono="documento" etiqueta="Documento">
-          {v.documento}
-        </Dato>
-        <Dato icono="tarjeta" etiqueta="Tarjeta profesional">
-          {v.tarjeta_profesional}
-        </Dato>
-        {v.telefono && (
-          <Dato icono="telefono" etiqueta="Teléfono">
-            {v.telefono}
-          </Dato>
-        )}
-        {v.correo && (
-          <Dato icono="correo" etiqueta="Correo">
-            {v.correo}
-          </Dato>
-        )}
-        <Dato icono="reloj" etiqueta="Horario de servicio" ancho>
-          <div className="chips">
-            {v.horarios.map((h, i) => (
-              <Chip key={h.id ?? i} color="azul">
-                {DIAS_CORTOS[h.dia_semana]} {h.hora_inicio}–{h.hora_fin}
-              </Chip>
-            ))}
-          </div>
-        </Dato>
-      </Ficha>
+        onAbrir={() => setPerfilId(v.id)}
+      />
     ))
   }
+
+  // El veterinario cuyo perfil está abierto (se busca en la lista para que
+  // siempre muestre los datos más recientes)
+  const vetPerfil = perfilId !== null ? veterinarios.find((v) => v.id === perfilId) : null
 
   return (
     <>
@@ -562,6 +525,73 @@ export default function Veterinarios() {
       </main>
 
       {/* Las ventanas van FUERA de <main> para que queden por encima del menú */}
+      {/* Perfil completo del veterinario (se abre al tocar su tarjeta) */}
+      {vetPerfil && (
+        <Ventana titulo="Perfil del veterinario" onCerrar={() => setPerfilId(null)}>
+          <Perfil
+            avatar={<Avatar foto={vetPerfil.foto} nombre={vetPerfil.nombre_completo} grande ampliable />}
+            titulo={vetPerfil.nombre_completo}
+            subtitulo={vetPerfil.especialidad}
+            etiquetas={
+              <Chip color={vetPerfil.activo ? 'verde' : 'gris'}>{vetPerfil.activo ? 'Activo' : 'Inhabilitado'}</Chip>
+            }
+            acciones={
+              <>
+                <button type="button" className="btn btn-secundario" onClick={() => setPerfilId(null)}>
+                  Cerrar
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-principal"
+                  onClick={() => {
+                    setPerfilId(null)
+                    setFormulario({ veterinario: vetPerfil })
+                  }}
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  className={`btn ${vetPerfil.activo ? 'btn-peligro' : 'btn-secundario'}`}
+                  onClick={() => {
+                    setPerfilId(null)
+                    alTocarEstado(vetPerfil)
+                  }}
+                >
+                  {vetPerfil.activo ? 'Inhabilitar' : 'Habilitar'}
+                </button>
+              </>
+            }
+          >
+            <Dato icono="documento" etiqueta="Documento">
+              {vetPerfil.documento}
+            </Dato>
+            <Dato icono="tarjeta" etiqueta="Tarjeta profesional">
+              {vetPerfil.tarjeta_profesional}
+            </Dato>
+            {vetPerfil.telefono && (
+              <Dato icono="telefono" etiqueta="Teléfono">
+                {vetPerfil.telefono}
+              </Dato>
+            )}
+            {vetPerfil.correo && (
+              <Dato icono="correo" etiqueta="Correo">
+                {vetPerfil.correo}
+              </Dato>
+            )}
+            <Dato icono="reloj" etiqueta="Horario de servicio" ancho>
+              <div className="chips">
+                {vetPerfil.horarios.map((h, i) => (
+                  <Chip key={h.id ?? i} color="azul">
+                    {DIAS_CORTOS[h.dia_semana]} {h.hora_inicio}–{h.hora_fin}
+                  </Chip>
+                ))}
+              </div>
+            </Dato>
+          </Perfil>
+        </Ventana>
+      )}
+
       {formulario && (
         <FormularioVeterinario
           veterinario={formulario.veterinario}

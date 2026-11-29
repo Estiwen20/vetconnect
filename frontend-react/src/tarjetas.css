@@ -15,16 +15,14 @@
 
 /* ---------------------------------------------------------------------
    1. CUADRÍCULA DE FICHAS
-   Una columna en celular y dos en pantallas más anchas.
+   Entran tantas tarjetas por fila como quepan: una en celular, dos en
+   tablet y tres en computador.
    --------------------------------------------------------------------- */
 .rejilla-fichas {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
   margin-bottom: 16px;
-}
-@media (min-width: 700px) {
-  .rejilla-fichas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 
@@ -248,4 +246,184 @@
   padding: 12px 14px;
   background: #f4faf6;
   border-radius: 14px;
+}
+
+
+/* ---------------------------------------------------------------------
+   8. TARJETA COMPACTA (la que se ve en las listas)
+   Foto pequeña a la izquierda, nombre y datos mínimos en el medio y una
+   flechita a la derecha. Al tocarla se abre el perfil completo.
+   --------------------------------------------------------------------- */
+.tarjeta-mini {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  background: #ffffff;
+  border-left: 5px solid var(--verde);
+  border-radius: 18px;
+  box-shadow: 0 3px 12px rgba(20, 60, 40, 0.1);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.tarjeta-mini:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 22px rgba(20, 60, 40, 0.16);
+}
+.tarjeta-mini:focus-visible {
+  outline: 3px solid rgba(19, 169, 89, 0.45);
+  outline-offset: 2px;
+}
+.tarjeta-mini .avatar { width: 56px; height: 56px; font-size: 19px; }
+
+.tarjeta-mini-texto { flex: 1; min-width: 0; }
+.tarjeta-mini h3 {
+  font-family: var(--fuente-titulo);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--titulo);
+  overflow-wrap: anywhere;
+}
+.tarjeta-mini-sub {
+  margin-top: 1px;
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--gris);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tarjeta-mini-linea {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--texto);
+}
+.tarjeta-mini-linea .icono { width: 14px; height: 14px; color: var(--verde-oscuro); }
+.tarjeta-mini-linea span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tarjeta-mini .chips { margin-top: 6px; }
+.tarjeta-mini .chip { padding: 2px 8px; font-size: 11.5px; }
+.tarjeta-mini-flecha { flex: none; color: var(--gris); }
+.tarjeta-mini-flecha .icono { width: 18px; height: 18px; }
+
+/* Tarjeta de alguien inhabilitado: se ve apagada (en gris) */
+.tarjeta-mini.apagada { border-left-color: #cfd8dc; }
+.tarjeta-mini.apagada h3 { color: var(--gris); }
+.tarjeta-mini.apagada .avatar { filter: grayscale(0.7); opacity: 0.85; }
+
+
+/* ---------------------------------------------------------------------
+   9. PERFIL (la ficha completa, dentro de una ventana)
+   --------------------------------------------------------------------- */
+.perfil-cabeza {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 18px;
+  text-align: center;
+}
+.perfil-cabeza h3 {
+  margin-top: 10px;
+  font-family: var(--fuente-titulo);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--titulo);
+  overflow-wrap: anywhere;
+}
+.perfil-cabeza .chips { justify-content: center; margin-top: 8px; }
+.perfil .ficha-cuerpo { padding: 0; }
+.perfil-pie {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--borde);
+}
+.perfil-pie .btn { flex: 1 1 110px; }
+
+
+/* ---------------------------------------------------------------------
+   10. FOTO EN GRANDE (como en WhatsApp)
+   - .avatar-boton: el círculo de la foto convertido en botón (al tocarlo
+     se abre la foto en grande)
+   - .visor-*: la pantalla oscura con la foto grande en el centro
+   --------------------------------------------------------------------- */
+.avatar-boton {
+  display: block;
+  flex: none;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: zoom-in;
+  transition: transform 0.15s ease;
+}
+.avatar-boton:hover { transform: scale(1.06); }
+.avatar-boton:focus-visible {
+  outline: 3px solid rgba(19, 169, 89, 0.5);
+  outline-offset: 3px;
+}
+
+.visor-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(6, 18, 12, 0.9);
+  animation: visor-fondo-entra 0.2s ease;
+  cursor: zoom-out;
+}
+.visor-imagen {
+  display: block;
+  max-width: min(92vw, 720px);
+  max-height: 76vh;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  animation: visor-foto-entra 0.25s ease;
+  cursor: default;
+}
+.visor-nombre {
+  margin-top: 16px;
+  font-family: var(--fuente-titulo);
+  font-size: 18px;
+  font-weight: 600;
+  color: #ffffff;
+}
+.visor-cerrar {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  font-size: 28px;
+  line-height: 1;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.16);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.visor-cerrar:hover { background: rgba(255, 255, 255, 0.28); }
+
+@keyframes visor-fondo-entra {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes visor-foto-entra {
+  from { opacity: 0; transform: scale(0.82); }
+  to { opacity: 1; transform: none; }
 }
