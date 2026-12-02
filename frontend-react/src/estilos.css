@@ -820,3 +820,22 @@ body {
   .resumen .numero { margin-top: 18px; font-size: 30px; }
   .resumen .etiqueta { margin-top: 4px; font-size: 15px; color: #374151; }
 }
+/* ---------------------------------------------------------------------
+   15. FONDO MÁS OSCURO PARA LOS MÓDULOS (sin tocar los HTML)
+   El inicio es la única pantalla que tiene las tarjetas de resumen
+   (.rejilla-resumen). Entonces, cualquier pantalla que NO las tenga
+   (mascotas, citas, veterinarios, etc.) recibe el fondo más oscuro.
+   El inicio se queda exactamente como está.
+   --------------------------------------------------------------------- */
+
+/* Celular y tablet: degradado verde más profundo, para que las tarjetas
+   blancas y los títulos se lean mejor */
+body:not(:has(.rejilla-resumen)) {
+  background: linear-gradient(180deg, #053d24 0%, #0a6b3a 55%, #0d8a47 100%);
+}
+
+/* Computador: el fondo claro pasa a un gris verdoso más marcado, para
+   que las tarjetas blancas resalten */
+@media (min-width: 900px) {
+  body:not(:has(.rejilla-resumen)) { background: #dfe8e2; }
+}
