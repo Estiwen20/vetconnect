@@ -27,6 +27,7 @@ const rutasMascotas = require('./routes/mascotas');
 // 4. Crea la aplicación de Express (el servidor en sí)
 const app = express();
 const rutasFotos = require('./routes/fotos');
+const rutasHistorias = require('./routes/historias');
 
 // ---------------------------------------------------------------------
 // MIDDLEWARES
@@ -50,6 +51,7 @@ app.use('/api/auth', rutasAuth);
 app.use('/api/veterinarios', rutasVeterinarios);
 app.use('/api/mascotas', rutasMascotas);
 app.use('/api/fotos', rutasFotos);
+app.use('/api/historias', rutasHistorias);
 // Las fotos subidas se pueden ver en /uploads/... (la carpeta backend/uploads)
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '7d' }));
 // ---------------------------------------------------------------------
