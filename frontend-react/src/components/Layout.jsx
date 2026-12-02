@@ -55,7 +55,7 @@ const MENU = [
   },
   { id: 'mascotas', texto: 'Mascotas', ruta: '/mascotas', lista: true, relleno: true },
   {
-    id: 'historias', texto: 'Historias clínicas', ruta: '/historias', lista: false,
+    id: 'historias', texto: 'Historias clínicas', ruta: '/historias', lista: true,
     icono: (
       <>
         <rect x="8" y="2" width="8" height="4" rx="1" />

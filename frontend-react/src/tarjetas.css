@@ -427,3 +427,154 @@
   from { opacity: 0; transform: scale(0.82); }
   to { opacity: 1; transform: none; }
 }
+
+
+/* ---------------------------------------------------------------------
+   11. HISTORIAS CLÍNICAS Y FORMULARIOS LARGOS
+   - Cuadros de texto de varias líneas (textarea)
+   - Bloque con el día de la fecha (para las tarjetas de un historial)
+   - Tarjeta de presentación de la mascota (encabezado de su historial)
+   - Selector de mascota con buscador
+   - Filas de medicamentos y su lista en la ficha de una entrada
+   --------------------------------------------------------------------- */
+
+/* Los cuadros de texto de varias líneas crecen según lo que se escriba */
+.campo textarea {
+  height: auto;
+  min-height: 84px;
+  padding: 12px 14px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+/* Respeta los saltos de línea de lo que escribió el veterinario */
+.texto-largo { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Bloque con el día y el mes, como una hojita de calendario */
+.fecha-bloque {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  font-family: var(--fuente-titulo);
+  line-height: 1;
+  color: var(--verde-oscuro);
+  background: var(--verde-claro);
+  border-radius: 16px;
+}
+.fecha-bloque span { font-size: 21px; font-weight: 700; }
+.fecha-bloque small {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* Tarjeta con la foto y los datos de la mascota, arriba de su historial */
+.encabezado-mascota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.encabezado-mascota-datos { flex: 1; min-width: 160px; }
+.encabezado-mascota-datos h2 {
+  font-family: var(--fuente-titulo);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--titulo);
+}
+.encabezado-mascota-datos p { margin-top: 2px; font-size: 13.5px; color: var(--gris); }
+
+/* Selector de mascota con buscador (components/SelectorMascota.jsx) */
+.selector { position: relative; }
+.selector-lista {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 5;
+  max-height: 260px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  background: #ffffff;
+  border: 1.5px solid var(--borde);
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(20, 60, 40, 0.18);
+}
+.selector-opcion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.selector-opcion:hover { background: var(--verde-claro); }
+.selector-opcion strong,
+.selector-datos strong { display: block; font-size: 14px; color: var(--titulo); }
+.selector-opcion small,
+.selector-datos small { display: block; font-size: 12px; color: var(--gris); }
+.selector-opcion .avatar,
+.selector-elegido .avatar { box-shadow: none; }
+.selector-opcion .avatar { width: 36px; height: 36px; font-size: 14px; }
+.selector-vacio { padding: 12px; font-size: 13px; color: var(--gris); text-align: center; }
+
+.selector-elegido {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: #fafcfb;
+  border: 1.5px solid var(--borde);
+  border-radius: 14px;
+}
+.selector-elegido .avatar { width: 44px; height: 44px; font-size: 16px; }
+.selector-datos { flex: 1; min-width: 0; }
+
+/* Fila de medicamento: nombre, dosis, duración y botón de quitar */
+.fila-medicamento {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr auto;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.fila-medicamento input {
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 16px;
+  background: #ffffff;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  outline: none;
+}
+.fila-medicamento input:focus { border-color: var(--verde); }
+/* En celular el nombre ocupa toda la fila y dosis y duración van debajo */
+@media (max-width: 599px) {
+  .fila-medicamento { grid-template-columns: 1fr 1fr auto; }
+  .fila-medicamento input:first-child { grid-column: 1 / -1; }
+}
+
+/* Lista de medicamentos dentro de la ficha de una entrada */
+.medicamento-item {
+  padding: 7px 0;
+  border-bottom: 1px dashed var(--borde);
+}
+.medicamento-item:first-child { padding-top: 2px; }
+.medicamento-item:last-child { padding-bottom: 0; border-bottom: none; }
+.medicamento-item strong { display: block; font-size: 14px; color: var(--titulo); }
+.medicamento-item span { font-size: 13px; color: var(--gris); }

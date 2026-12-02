@@ -14,6 +14,7 @@
 //     propietario ya existe (porque ya tiene otra mascota), sus datos
 //     se cargan solos al escribir su documento
 //   - Editar la mascota, su foto y los datos de su propietario
+//   - Desde su ficha, ir a su historia clínica para ver o agregar entradas
 //
 // Se conecta a las rutas /api/mascotas del servidor. El menú, la barra
 // inferior y el aviso flotante los pone el Layout, y las ventanas
@@ -21,6 +22,7 @@
 // =====================================================================
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { api, quitarFoto, subirFoto } from '../api.js'
 import { normalizar } from '../utils.js'
 import { useAviso } from '../components/Layout.jsx'
@@ -487,7 +489,7 @@ function TarjetaMascota({ m, alAbrir }) {
 // y todos los datos: edad, peso, señas, discapacidad, alergia y, en un
 // recuadro aparte, los datos del propietario.
 // ---------------------------------------------------------------------
-function PerfilMascota({ m, onCerrar, onEditar }) {
+function PerfilMascota({ m, onCerrar, onEditar, onHistoria }) {
   const p = m.propietario
   const contacto = [p.direccion, p.correo].filter(Boolean).join(' · ')
 
@@ -511,6 +513,9 @@ function PerfilMascota({ m, onCerrar, onEditar }) {
         <>
           <button type="button" className="btn btn-secundario" onClick={onCerrar}>
             Cerrar
+          </button>
+          <button type="button" className="btn btn-secundario" onClick={onHistoria}>
+            Historia clínica
           </button>
           <button type="button" className="btn btn-principal" onClick={onEditar}>
             Editar
@@ -575,6 +580,7 @@ function PerfilMascota({ m, onCerrar, onEditar }) {
 // ---------------------------------------------------------------------
 export default function Mascotas() {
   const mostrarAviso = useAviso() // el aviso flotante, que viene del Layout
+  const navigate = useNavigate() // para ir a la historia clínica de una mascota
 
   const [mascotas, setMascotas] = useState([]) // la lista completa que llega del servidor
   const [estadoCarga, setEstadoCarga] = useState('cargando') // 'cargando', 'listo' o 'error'
@@ -766,6 +772,7 @@ export default function Mascotas() {
               setPerfilId(null)
               setFormulario({ mascota: mascotaPerfil })
             }}
+            onHistoria={() => navigate(`/historias?mascota=${mascotaPerfil.id}`)}
           />
         </Ventana>
       )}

@@ -20,6 +20,7 @@ import Landing from './pages/Landing.jsx'
 import Inicio from './pages/Inicio.jsx'
 import Veterinarios from './pages/Veterinarios.jsx'
 import Mascotas from './pages/Mascotas.jsx'
+import Historias from './pages/Historias.jsx'
 
 // ---------------------------------------------------------------------
 // RUTA PROTEGIDA
@@ -53,6 +54,7 @@ export default function App() {
         <Route path="/inicio" element={<Inicio />} />
         <Route path="/veterinarios" element={<Veterinarios />} />
         <Route path="/mascotas" element={<Mascotas />} />
+        <Route path="/historias" element={<Historias />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
