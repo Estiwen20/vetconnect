@@ -25,6 +25,7 @@ import Historias from './pages/Historias.jsx'
 import Citas from './pages/Citas.jsx'
 import Inventario from './pages/Inventario.jsx'
 import RestablecerPassword from './pages/RestablecerPassword.jsx'
+import Recordatorios from './pages/Recordatorios.jsx'
 
 // ---------------------------------------------------------------------
 // RUTA PROTEGIDA
@@ -63,6 +64,7 @@ export default function App() {
         <Route path="/historias" element={<Historias />} />
         <Route path="/citas" element={<Citas />} />
         <Route path="/inventario" element={<Inventario />} />
+        <Route path="/recordatorios" element={<Recordatorios />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />
