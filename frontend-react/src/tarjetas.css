@@ -569,6 +569,27 @@
   .fila-medicamento input:first-child { grid-column: 1 / -1; }
 }
 
+/* Fila de medicamento del inventario (historia clínica, HU-8): una lista para
+   elegir el medicamento, la cantidad que se descuenta, la dosis y la duración */
+.fila-medicamento.del-inventario { grid-template-columns: 1.7fr 0.6fr 1fr 1fr auto; }
+.fila-medicamento select {
+  width: 100%;
+  height: 44px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-size: 16px;
+  background: #ffffff;
+  border: 1.5px solid var(--borde);
+  border-radius: 10px;
+  outline: none;
+}
+.fila-medicamento select:focus { border-color: var(--verde); }
+/* En celular la lista ocupa toda la fila; debajo van cantidad y dosis, y luego duración y Quitar */
+@media (max-width: 599px) {
+  .fila-medicamento.del-inventario { grid-template-columns: 1fr 1fr; }
+  .fila-medicamento.del-inventario select { grid-column: 1 / -1; }
+}
+
 /* Lista de medicamentos dentro de la ficha de una entrada */
 .medicamento-item {
   padding: 7px 0;

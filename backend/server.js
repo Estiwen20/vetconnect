@@ -30,6 +30,7 @@ const app = express();
 const rutasFotos = require('./routes/fotos');
 const rutasHistorias = require('./routes/historias');
 const rutasCitas = require('./routes/citas');
+const rutasMedicamentos = require('./routes/medicamentos'); // HU-8
 
 // ---------------------------------------------------------------------
 // MIDDLEWARES
@@ -56,6 +57,7 @@ app.use('/api/mascotas', rutasMascotas);
 app.use('/api/fotos', rutasFotos);
 app.use('/api/historias', rutasHistorias);
 app.use('/api/citas', rutasCitas);
+app.use('/api/medicamentos', rutasMedicamentos); // HU-8: inventario
 // Las fotos subidas se pueden ver en /uploads/... (la carpeta backend/uploads)
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '7d' }));
 // ---------------------------------------------------------------------

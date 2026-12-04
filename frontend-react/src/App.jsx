@@ -23,6 +23,7 @@ import Veterinarios from './pages/Veterinarios.jsx'
 import Mascotas from './pages/Mascotas.jsx'
 import Historias from './pages/Historias.jsx'
 import Citas from './pages/Citas.jsx'
+import Inventario from './pages/Inventario.jsx'
 import RestablecerPassword from './pages/RestablecerPassword.jsx'
 
 // ---------------------------------------------------------------------
@@ -61,6 +62,7 @@ export default function App() {
         <Route path="/mascotas" element={<Mascotas />} />
         <Route path="/historias" element={<Historias />} />
         <Route path="/citas" element={<Citas />} />
+        <Route path="/inventario" element={<Inventario />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

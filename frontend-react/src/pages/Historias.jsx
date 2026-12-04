@@ -12,7 +12,9 @@
 //     medicamentos o fecha
 //   - Registrar una entrada nueva: mascota, veterinario (solo activos),
 //     fecha, motivo, peso, diagnóstico, tratamiento, medicamentos
-//     recetados (nombre, dosis y duración) y observaciones
+//     recetados y observaciones. Los medicamentos se eligen SOLO del
+//     inventario (con la cantidad, la dosis y la duración) y, al guardar,
+//     se descuentan del inventario al instante (HU-8).
 //   - Ver el historial completo de UNA mascota: se llega desde su ficha en
 //     la pantalla de Mascotas (dirección /historias?mascota=5). En ese modo,
 //     la mascota ya viene elegida al registrar una entrada.
@@ -76,6 +78,14 @@ function coincide(h, palabras) {
   return palabras.every((palabra) => texto.includes(palabra))
 }
 
+// Lo que se lee en la lista de medicamentos del inventario:
+// "Amoxicilina 500 mg · 15 tabletas disp." (y VENCIDO si ya pasó su fecha)
+function etiquetaMedicamento(m) {
+  const unidad = m.unidad_medida ? ` ${m.unidad_medida}` : ''
+  const vencido = m.fecha_vencimiento && m.fecha_vencimiento < fechaDeHoy() ? ' · VENCIDO' : ''
+  return `${m.nombre} · ${m.cantidad_disponible}${unidad} disp.${vencido}`
+}
+
 // ---------------------------------------------------------------------
 // FORMULARIO DE UNA ENTRADA NUEVA
 //   mascotas     -> todas las mascotas (para el selector)
@@ -88,7 +98,7 @@ function FormularioHistoria({ mascotas, veterinarios, mascotaFija, onCerrar, onG
   // Cada fila de medicamento necesita una "clave" única para que React sepa
   // cuál es cuál al agregar o quitar filas.
   const contadorFilas = useRef(0)
-  const nuevaFila = () => ({ clave: contadorFilas.current++, nombre: '', dosis: '', duracion: '' })
+  const nuevaFila = () => ({ clave: contadorFilas.current++, medicamento_id: '', cantidad: '', dosis: '', duracion: '' })
 
   // Lo que hay escrito en cada campo. La fecha empieza en hoy; y si hay un
   // solo veterinario activo, ya viene elegido.
@@ -106,6 +116,32 @@ function FormularioHistoria({ mascotas, veterinarios, mascotaFija, onCerrar, onG
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
 
+  // Los medicamentos del inventario que se pueden recetar (los disponibles).
+  // Se piden al abrir el formulario para que las existencias estén al día.
+  const [inventario, setInventario] = useState({ estado: 'cargando', lista: [], mensaje: '' })
+  useEffect(() => {
+    let sigueAbierta = true // evita actualizar la pantalla si ya se cerró el formulario
+
+    async function cargarInventario() {
+      try {
+        const { ok, datos } = await api('/api/medicamentos')
+        if (!sigueAbierta) return
+        if (ok) {
+          setInventario({ estado: 'listo', lista: datos.filter((m) => m.estado === 'disponible'), mensaje: '' })
+        } else {
+          setInventario({ estado: 'error', lista: [], mensaje: datos.mensaje || 'No se pudo cargar el inventario' })
+        }
+      } catch {
+        if (sigueAbierta) setInventario({ estado: 'error', lista: [], mensaje: 'No se pudo conectar con el servidor' })
+      }
+    }
+    cargarInventario()
+
+    return () => {
+      sigueAbierta = false
+    }
+  }, [])
+
   // Cuando aparece un error, se baja hasta él para que se vea
   const cajaError = useRef(null)
   useEffect(() => {
@@ -118,6 +154,16 @@ function FormularioHistoria({ mascotas, veterinarios, mascotaFija, onCerrar, onG
     setValores((anterior) => ({ ...anterior, [campo]: nuevo }))
   }
 
+  // Al elegir un medicamento del inventario, la cantidad empieza en 1
+  // (si todavía no se había escrito otra)
+  function elegirMedicamento(clave, id) {
+    setFilas((anteriores) =>
+      anteriores.map((f) =>
+        f.clave === clave ? { ...f, medicamento_id: id, cantidad: id && !f.cantidad ? '1' : f.cantidad } : f
+      )
+    )
+  }
+
   function cambiarFila(clave, campo, valor) {
     setFilas((anteriores) => anteriores.map((f) => (f.clave === clave ? { ...f, [campo]: valor } : f)))
   }
@@ -125,7 +171,8 @@ function FormularioHistoria({ mascotas, veterinarios, mascotaFija, onCerrar, onG
   const agregarFila = () => setFilas((anteriores) => [...anteriores, nuevaFila()])
 
   // Al enviar el formulario: manda los datos al servidor. Las filas de
-  // medicamento completamente vacías las ignora el servidor.
+  // medicamento completamente vacías las ignora el servidor. Al guardar, el
+  // servidor descuenta del inventario las unidades de cada medicamento.
   async function enviar(evento) {
     evento.preventDefault() // evita que la página se recargue
     setError('')
@@ -133,7 +180,12 @@ function FormularioHistoria({ mascotas, veterinarios, mascotaFija, onCerrar, onG
 
     const cuerpo = {
       ...valores,
-      medicamentos: filas.map(({ nombre, dosis, duracion }) => ({ nombre, dosis, duracion })),
+      medicamentos: filas.map(({ medicamento_id, cantidad, dosis, duracion }) => ({
+        medicamento_id,
+        cantidad,
+        dosis,
+        duracion,
+      })),
     }
 
     try {
@@ -255,39 +307,77 @@ function FormularioHistoria({ mascotas, veterinarios, mascotaFija, onCerrar, onG
           />
         </div>
 
-        {/* ---------- MEDICAMENTOS RECETADOS ---------- */}
+        {/* ---------- MEDICAMENTOS RECETADOS (solo los del inventario) ---------- */}
         <p className="titulo-tarjeta">Medicamentos recetados</p>
-        {filas.map((fila) => (
-          <div className="fila-medicamento" key={fila.clave}>
-            <input
-              type="text"
-              aria-label="Nombre del medicamento"
-              placeholder="Medicamento"
-              autoComplete="off"
-              value={fila.nombre}
-              onChange={(e) => cambiarFila(fila.clave, 'nombre', e.target.value)}
-            />
-            <input
-              type="text"
-              aria-label="Dosis"
-              placeholder="Dosis"
-              autoComplete="off"
-              value={fila.dosis}
-              onChange={(e) => cambiarFila(fila.clave, 'dosis', e.target.value)}
-            />
-            <input
-              type="text"
-              aria-label="Duración"
-              placeholder="Duración"
-              autoComplete="off"
-              value={fila.duracion}
-              onChange={(e) => cambiarFila(fila.clave, 'duracion', e.target.value)}
-            />
-            <button type="button" className="btn btn-peligro btn-chico" onClick={() => quitarFila(fila.clave)}>
-              Quitar
-            </button>
+        <p className="contador" style={{ margin: '0 0 10px' }}>
+          Solo se pueden elegir medicamentos del inventario. Al guardar la historia, se descuentan de las existencias.
+        </p>
+        {inventario.estado === 'cargando' && <p className="contador">Cargando inventario...</p>}
+        {inventario.estado === 'error' && (
+          <div className="mensaje error" role="alert">
+            {inventario.mensaje}
           </div>
-        ))}
+        )}
+        {inventario.estado === 'listo' && inventario.lista.length === 0 && (
+          <p className="contador">No hay medicamentos disponibles en el inventario en este momento.</p>
+        )}
+        {filas.map((fila) => {
+          // El medicamento elegido en esta fila (para limitar la cantidad a lo que hay)
+          const elegido = inventario.lista.find((m) => String(m.id) === fila.medicamento_id)
+          return (
+            <div className="fila-medicamento del-inventario" key={fila.clave}>
+              <select
+                aria-label="Medicamento del inventario"
+                value={fila.medicamento_id}
+                onChange={(e) => elegirMedicamento(fila.clave, e.target.value)}
+                disabled={inventario.lista.length === 0}
+              >
+                <option value="">{inventario.lista.length === 0 ? 'Sin medicamentos disponibles' : 'Medicamento...'}</option>
+                {inventario.lista.map((m) => (
+                  <option
+                    key={m.id}
+                    value={m.id}
+                    // un medicamento que ya está en otra fila no se puede repetir
+                    disabled={String(m.id) !== fila.medicamento_id && filas.some((f) => f.medicamento_id === String(m.id))}
+                  >
+                    {etiquetaMedicamento(m)}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                inputMode="numeric"
+                min="1"
+                max={elegido ? elegido.cantidad_disponible : undefined}
+                step="1"
+                aria-label="Cantidad a descontar del inventario"
+                placeholder="Cant."
+                autoComplete="off"
+                value={fila.cantidad}
+                onChange={(e) => cambiarFila(fila.clave, 'cantidad', e.target.value)}
+              />
+              <input
+                type="text"
+                aria-label="Dosis"
+                placeholder="Dosis"
+                autoComplete="off"
+                value={fila.dosis}
+                onChange={(e) => cambiarFila(fila.clave, 'dosis', e.target.value)}
+              />
+              <input
+                type="text"
+                aria-label="Duración"
+                placeholder="Duración"
+                autoComplete="off"
+                value={fila.duracion}
+                onChange={(e) => cambiarFila(fila.clave, 'duracion', e.target.value)}
+              />
+              <button type="button" className="btn btn-peligro btn-chico" onClick={() => quitarFila(fila.clave)}>
+                Quitar
+              </button>
+            </div>
+          )
+        })}
         <button type="button" className="btn btn-secundario btn-chico" onClick={agregarFila}>
           + Agregar medicamento
         </button>
@@ -379,6 +469,7 @@ function PerfilHistoria({ h, onCerrar, alVerHistorial }) {
               <div className="medicamento-item" key={med.id}>
                 <strong>{med.nombre}</strong>
                 <span>
+                  {med.cantidad ? `Cantidad: ${med.cantidad} · ` : ''}
                   {med.dosis} · {med.duracion}
                 </span>
               </div>

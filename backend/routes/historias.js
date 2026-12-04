@@ -18,6 +18,12 @@
 //     de consulta y diagnóstico. Si falta alguno, dice exactamente cuál.
 //   - Solo se puede elegir un veterinario que exista y esté ACTIVO (los
 //     inhabilitados no aparecen para nuevas historias, ver HU-9).
+//   - Los medicamentos recetados SOLO se pueden elegir del inventario
+//     (HU-8). Cada uno lleva la cantidad de unidades que se entregan, y
+//     al guardar la historia esas unidades se DESCUENTAN del inventario
+//     en la misma operación: o se guarda todo (historia y descuentos), o
+//     no se guarda nada. Si no alcanzan las unidades, o el medicamento
+//     está inactivo, la historia no se guarda y dice cuál es el problema.
 //   - Todas las rutas exigen sesión iniciada (ver verificarToken).
 // =====================================================================
 
@@ -67,7 +73,8 @@ const CONSULTA_BASE = `
                        'id', r.id,
                        'nombre', r.nombre_medicamento,
                        'dosis', r.dosis,
-                       'duracion', r.duracion
+                       'duracion', r.duracion,
+                       'cantidad', r.cantidad_descontada
                      ) ORDER BY r.id)
             FROM medicamentos_recetados r
             WHERE r.historia_clinica_id = h.id),
@@ -85,10 +92,12 @@ const ORDEN = 'ORDER BY h.fecha_atencion DESC, h.id DESC';
 // ---------------------------------------------------------------------
 const FORMATO_FECHA = /^\d{4}-\d{2}-\d{2}$/; // 2026-03-15
 
-// Largo máximo de cada medicamento (coincide con la base de datos)
-const MAX_NOMBRE_MEDICAMENTO = 150;
+// Largo máximo de la dosis y la duración (coincide con la base de datos)
 const MAX_DOSIS = 100;
 const MAX_DURACION = 100;
+
+// Tope de unidades de un medicamento en una sola receta (el mismo del inventario)
+const MAX_CANTIDAD_MEDICAMENTO = 1000000;
 
 // Largo máximo de los textos libres (para que nadie pegue un libro entero)
 const MAX_TEXTO = 5000;
@@ -104,6 +113,35 @@ function fechaValida(texto) {
     fecha.getMonth() === mes - 1 &&
     fecha.getDate() === dia
   );
+}
+
+// ---------------------------------------------------------------------
+// ERRORES DEL INVENTARIO (HU-8)
+// Cuando un medicamento no se puede descontar, se lanza este error para
+// salir de la transacción (así se deshace todo) y responderle a la
+// persona con un mensaje claro.
+// ---------------------------------------------------------------------
+class ErrorDeInventario extends Error {
+  constructor(mensaje, estado = 409) {
+    super(mensaje);
+    this.estado = estado;
+  }
+}
+
+// Explica por qué no se pudo descontar un medicamento.
+//   actual   -> la fila del medicamento (o undefined si ya no existe)
+//   pedidas  -> las unidades que se querían descontar
+function mensajeDeInventario(actual, pedidas) {
+  if (!actual) {
+    return 'Uno de los medicamentos elegidos ya no existe en el inventario';
+  }
+  if (!actual.activo) {
+    return `«${actual.nombre}» está inactivo en el inventario y no se puede recetar`;
+  }
+  if (actual.cantidad_disponible === 0) {
+    return `«${actual.nombre}» está agotado en el inventario`;
+  }
+  return `No hay suficientes unidades de «${actual.nombre}»: se piden ${pedidas} y solo quedan ${actual.cantidad_disponible}`;
 }
 
 // ---------------------------------------------------------------------
@@ -176,23 +214,36 @@ function validarHistoria(body) {
     }
   }
 
-  // 5. Medicamentos recetados (opcionales). Las filas completamente
-  //    vacías se ignoran; si una fila tiene algo, debe tener nombre,
-  //    dosis y duración.
+  // 5. Medicamentos recetados (opcionales). Se eligen del inventario: cada
+  //    fila lleva el id del medicamento, la cantidad que se entrega, la
+  //    dosis y la duración. Las filas completamente vacías se ignoran; si
+  //    una fila tiene algo, debe estar completa.
   const medicamentos = [];
+  const idsUsados = new Set();
   const lista = Array.isArray(body.medicamentos) ? body.medicamentos : [];
   for (const fila of lista) {
-    const nombre = limpiar(fila?.nombre);
+    const idTexto = limpiar(fila?.medicamento_id);
+    const cantidadTexto = limpiar(fila?.cantidad);
     const dosis = limpiar(fila?.dosis);
     const duracion = limpiar(fila?.duracion);
 
-    if (!nombre && !dosis && !duracion) continue;
+    if (!idTexto && !cantidadTexto && !dosis && !duracion) continue;
 
-    if (!nombre || !dosis || !duracion) {
-      return { error: 'Cada medicamento necesita su nombre, su dosis y su duración' };
+    const medicamentoId = Number(idTexto);
+    if (!Number.isInteger(medicamentoId) || medicamentoId <= 0) {
+      return { error: 'Elige el medicamento del inventario en cada fila de medicamentos' };
     }
-    if (nombre.length > MAX_NOMBRE_MEDICAMENTO) {
-      return { error: `El nombre de un medicamento es demasiado largo (máximo ${MAX_NOMBRE_MEDICAMENTO} caracteres)` };
+    if (idsUsados.has(medicamentoId)) {
+      return { error: 'Un medicamento está repetido: deja una sola fila y ajusta su cantidad' };
+    }
+    idsUsados.add(medicamentoId);
+
+    const cantidad = Number(cantidadTexto);
+    if (!/^\d+$/.test(cantidadTexto) || cantidad < 1 || cantidad > MAX_CANTIDAD_MEDICAMENTO) {
+      return { error: 'La cantidad de cada medicamento debe ser un número entero mayor que cero' };
+    }
+    if (!dosis || !duracion) {
+      return { error: 'Cada medicamento necesita su dosis y su duración' };
     }
     if (dosis.length > MAX_DOSIS) {
       return { error: `La dosis de un medicamento es demasiado larga (máximo ${MAX_DOSIS} caracteres)` };
@@ -200,7 +251,7 @@ function validarHistoria(body) {
     if (duracion.length > MAX_DURACION) {
       return { error: `La duración de un medicamento es demasiado larga (máximo ${MAX_DURACION} caracteres)` };
     }
-    medicamentos.push({ nombre, dosis, duracion });
+    medicamentos.push({ medicamento_id: medicamentoId, cantidad, dosis, duracion });
   }
 
   // Todo bien: devuelve los datos limpios. Lo que venga vacío y sea
@@ -222,9 +273,9 @@ function validarHistoria(body) {
 
 // ---------------------------------------------------------------------
 // REGISTRAR UNA ENTRADA DE HISTORIA CLÍNICA (HU-4)
-// Guarda la atención y sus medicamentos en una sola operación
-// ("transacción"): o se guarda todo, o no se guarda nada. Siempre crea
-// una entrada NUEVA: nunca modifica las anteriores.
+// Guarda la atención, sus medicamentos y el descuento del inventario en
+// una sola operación ("transacción"): o se guarda todo, o no se guarda
+// nada. Siempre crea una entrada NUEVA: nunca modifica las anteriores.
 // ---------------------------------------------------------------------
 router.post('/', async (req, res) => {
   // 1. Valida los datos que llegaron
@@ -270,28 +321,81 @@ router.post('/', async (req, res) => {
     );
     const historiaId = nueva.rows[0].id;
 
-    // 5. Guarda sus medicamentos recetados
+    // 5. Descuenta del inventario cada medicamento recetado (HU-8).
+    //    Se hace en una sola instrucción por medicamento: solo descuenta si
+    //    está activo y tiene unidades suficientes, así dos personas
+    //    guardando a la vez no pueden dejar el inventario en negativo.
+    //    Se recorren ordenados por id para que dos historias a la vez no
+    //    se bloqueen entre sí.
+    const inventario = new Map(); // id del medicamento -> { nombre, quedan }
+    const ordenados = [...datos.medicamentos].sort((a, b) => a.medicamento_id - b.medicamento_id);
+    for (const med of ordenados) {
+      const descuento = await cliente.query(
+        `UPDATE medicamentos
+         SET cantidad_disponible = cantidad_disponible - $1
+         WHERE id = $2 AND activo = TRUE AND cantidad_disponible >= $1
+         RETURNING nombre, cantidad_disponible`,
+        [med.cantidad, med.medicamento_id]
+      );
+
+      if (descuento.rows.length === 0) {
+        // No se pudo descontar: se averigua por qué para explicarlo bien
+        const actual = await cliente.query(
+          'SELECT nombre, activo, cantidad_disponible FROM medicamentos WHERE id = $1',
+          [med.medicamento_id]
+        );
+        throw new ErrorDeInventario(mensajeDeInventario(actual.rows[0], med.cantidad));
+      }
+
+      inventario.set(med.medicamento_id, {
+        nombre: descuento.rows[0].nombre,
+        quedan: descuento.rows[0].cantidad_disponible,
+      });
+    }
+
+    // 6. Guarda sus medicamentos recetados (en el orden en que se escribieron),
+    //    con el medicamento del inventario y las unidades descontadas
     for (const med of datos.medicamentos) {
       await cliente.query(
         `INSERT INTO medicamentos_recetados
-           (historia_clinica_id, nombre_medicamento, dosis, duracion)
-         VALUES ($1, $2, $3, $4)`,
-        [historiaId, med.nombre, med.dosis, med.duracion]
+           (historia_clinica_id, nombre_medicamento, dosis, duracion,
+            medicamento_id, cantidad_descontada)
+         VALUES ($1, $2, $3, $4, $5, $6)`,
+        [
+          historiaId,
+          inventario.get(med.medicamento_id).nombre,
+          med.dosis,
+          med.duracion,
+          med.medicamento_id,
+          med.cantidad,
+        ]
       );
     }
 
-    // 6. Confirma todo
+    // 7. Confirma todo
     await cliente.query('COMMIT');
 
-    // 7. Devuelve la entrada completa para que aparezca de inmediato
+    // 8. Devuelve la entrada completa para que aparezca de inmediato. Si algún
+    //    medicamento quedó en cero, lo avisa en el mensaje.
+    const agotados = [...inventario.values()].filter((i) => i.quedan === 0).map((i) => i.nombre);
+    let mensaje = 'Historia clínica registrada correctamente';
+    if (datos.medicamentos.length > 0) mensaje += ' y medicamentos descontados del inventario';
+    if (agotados.length > 0) mensaje += `. Quedó agotado: ${agotados.join(', ')}`;
+
     const completa = await pool.query(`${CONSULTA_BASE} WHERE h.id = $1`, [historiaId]);
     res.status(201).json({
-      mensaje: 'Historia clínica registrada correctamente',
+      mensaje,
       historia: completa.rows[0],
     });
   } catch (err) {
-    // Si algo falló, deshace todo lo que se alcanzó a guardar
+    // Si algo falló, deshace todo lo que se alcanzó a guardar (la historia
+    // y también los descuentos del inventario)
     if (cliente) await cliente.query('ROLLBACK').catch(() => {});
+
+    // Problema con el inventario (no alcanza, está inactivo...): se explica
+    if (err instanceof ErrorDeInventario) {
+      return res.status(err.estado).json({ mensaje: err.message });
+    }
     console.error('Error al registrar historia clínica:', err.message);
     res.status(500).json({ mensaje: 'Error del servidor al registrar la historia clínica' });
   } finally {
