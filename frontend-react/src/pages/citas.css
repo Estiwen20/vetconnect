@@ -1,0 +1,54 @@
+/* =====================================================================
+   VetConnect (React) - Estilos propios de la pantalla de citas
+   Archivo: frontend-react/src/pages/citas.css
+
+   Casi todo lo que usa Citas.jsx ya existe en estilos.css y tarjetas.css
+   (tarjetas, pestañas, buscador, ventanas, botones). Aquí solo van las
+   pocas piezas que son exclusivas de las citas:
+   - .filtros-citas: la fila de veterinario + día, dentro del panel
+   - .atajos-citas: botones rápidos (Hoy, Mañana, Mi agenda...)
+   - .grupo-fecha: el título de cada día en la lista ("Hoy", "Mañana"...)
+   - .ayuda-campo: texto pequeño bajo un campo del formulario
+   ===================================================================== */
+
+.filtros-citas { margin-top: 14px; }
+
+.atajos-citas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Título de cada día en la lista de citas */
+.grupo-fecha {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 22px 4px 10px;
+  font-family: var(--fuente-titulo);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--titulo);
+}
+.grupo-fecha small {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gris);
+}
+
+/* Texto de ayuda debajo de un campo del formulario */
+.ayuda-campo {
+  margin: -4px 2px 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--gris);
+}
+/* Cuando el veterinario no atiende ese día, la ayuda se resalta */
+.ayuda-campo.alerta {
+  padding: 10px 12px;
+  color: #a85f00;
+  background: #fff1dc;
+  border-radius: 12px;
+}

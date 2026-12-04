@@ -29,6 +29,7 @@ const rutasMascotas = require('./routes/mascotas');
 const app = express();
 const rutasFotos = require('./routes/fotos');
 const rutasHistorias = require('./routes/historias');
+const rutasCitas = require('./routes/citas');
 
 // ---------------------------------------------------------------------
 // MIDDLEWARES
@@ -54,6 +55,7 @@ app.use('/api/veterinarios', rutasVeterinarios);
 app.use('/api/mascotas', rutasMascotas);
 app.use('/api/fotos', rutasFotos);
 app.use('/api/historias', rutasHistorias);
+app.use('/api/citas', rutasCitas);
 // Las fotos subidas se pueden ver en /uploads/... (la carpeta backend/uploads)
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '7d' }));
 // ---------------------------------------------------------------------

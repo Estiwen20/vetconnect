@@ -65,7 +65,7 @@ const MENU = [
     ),
   },
   {
-    id: 'citas', texto: 'Citas', ruta: '/citas', lista: false,
+    id: 'citas', texto: 'Citas', ruta: '/citas', lista: true,
     icono: (
       <>
         <rect x="3" y="4" width="18" height="18" rx="2" />
