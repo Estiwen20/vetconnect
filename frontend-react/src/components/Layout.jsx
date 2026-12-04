@@ -14,11 +14,19 @@
 // pantalla pueda mostrar un aviso flotante:
 //   const mostrarAviso = useAviso()
 //   mostrarAviso('Mascota registrada correctamente')
+//
+// También se encarga de las ALERTAS de recordatorios: al entrar a la app
+// (y cada vez que se cambia de sección) consulta los recordatorios
+// pendientes, pone un circulito rojo en "Recordatorios" del menú y, una
+// vez por sesión, muestra un aviso flotante. Deja disponible useAlertas()
+// para que otras pantallas (como Inicio) muestren el mismo resumen.
 // =====================================================================
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
-import { cerrarSesion } from '../api.js'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
+import { api, cerrarSesion } from '../api.js'
+import { alertasRecordatorios, textoRecordatorios } from '../alertas.js'
+import '../alertas.css'
 
 // ---------------------------------------------------------------------
 // AVISO FLOTANTE COMPARTIDO
@@ -30,6 +38,24 @@ const AvisoContexto = createContext(() => {})
 export function useAviso() {
   return useContext(AvisoContexto)
 }
+
+// ---------------------------------------------------------------------
+// ALERTAS COMPARTIDAS
+// Misma idea que el aviso flotante: cualquier pantalla puede leer el
+// resumen de alertas con  const alertas = useAlertas()
+//   alertas.recordatorios -> { vencidos, hoy, proximos, total }
+// ---------------------------------------------------------------------
+const AlertasContexto = createContext({
+  recordatorios: { vencidos: 0, hoy: 0, proximos: 0, total: 0 },
+})
+
+export function useAlertas() {
+  return useContext(AlertasContexto)
+}
+
+// Clave para recordar (mientras la pestaña esté abierta) que ya se mostró
+// el aviso flotante, y no repetirlo en cada cambio de sección
+const CLAVE_AVISO_RECORDATORIOS = 'vc_aviso_recordatorios'
 
 // ---------------------------------------------------------------------
 // OPCIONES DEL MENÚ
@@ -145,6 +171,10 @@ function Icono({ trazos, relleno }) {
 // ---------------------------------------------------------------------
 export default function Layout() {
   const navigate = useNavigate()
+  const ubicacion = useLocation()
+
+  // Alertas de recordatorios (vencidos, de hoy y próximos)
+  const [recordatorios, setRecordatorios] = useState({ vencidos: 0, hoy: 0, proximos: 0, total: 0 })
 
   // ¿Está abierto el menú emergente del celular?
   const [menuAbierto, setMenuAbierto] = useState(false)
@@ -163,6 +193,31 @@ export default function Layout() {
       setAviso((anterior) => ({ ...anterior, visible: false }))
     }, Math.max(2600, texto.length * 55)) // los avisos largos se quedan más tiempo
   }, [])
+
+  // Consulta los recordatorios al entrar y cada vez que se cambia de
+  // sección, así el circulito del menú se actualiza solo después de marcar
+  // un recordatorio como cumplido. El aviso flotante sale una sola vez.
+  useEffect(() => {
+    let sigueAbierto = true
+    async function revisar() {
+      try {
+        const { ok, datos } = await api('/api/recordatorios')
+        if (!sigueAbierto || !ok || !Array.isArray(datos)) return
+        const resumen = alertasRecordatorios(datos)
+        setRecordatorios(resumen)
+        if (resumen.total > 0 && !sessionStorage.getItem(CLAVE_AVISO_RECORDATORIOS)) {
+          sessionStorage.setItem(CLAVE_AVISO_RECORDATORIOS, '1')
+          mostrarAviso(textoRecordatorios(resumen))
+        }
+      } catch (error) {
+        // Si falla, simplemente no se muestran alertas
+      }
+    }
+    revisar()
+    return () => {
+      sigueAbierto = false
+    }
+  }, [ubicacion.pathname, mostrarAviso])
 
   // Con la tecla Esc se cierra el menú emergente del celular.
   // (useEffect se ejecuta al aparecer el componente; la función que
@@ -183,12 +238,14 @@ export default function Layout() {
   }
 
   function salir() {
+    sessionStorage.removeItem(CLAVE_AVISO_RECORDATORIOS) // al volver a entrar, avisa de nuevo
     cerrarSesion()
     navigate('/')
   }
 
   return (
     <AvisoContexto.Provider value={mostrarAviso}>
+      <AlertasContexto.Provider value={{ recordatorios }}>
       <SimboloHuella />
 
       <div className="app">
@@ -224,6 +281,15 @@ export default function Layout() {
                   >
                     <Icono trazos={item.icono} relleno={item.relleno} />
                     {item.texto}
+                    {/* Circulito rojo: hay recordatorios que atender */}
+                    {item.id === 'recordatorios' && recordatorios.total > 0 && (
+                      <span
+                        className="insignia"
+                        aria-label={`${recordatorios.total} recordatorios por atender`}
+                      >
+                        {recordatorios.total}
+                      </span>
+                    )}
                   </NavLink>
                 ) : (
                   <a href="#" onClick={avisarPendiente}>
@@ -295,6 +361,7 @@ export default function Layout() {
           {aviso.texto}
         </div>
       </div>
+      </AlertasContexto.Provider>
     </AvisoContexto.Provider>
   )
 }

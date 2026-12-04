@@ -1,0 +1,43 @@
+/* =====================================================================
+   VetConnect (React) - Estilos de las alertas
+   Archivo: frontend-react/src/alertas.css
+
+   Qué hace este archivo:
+   - .insignia: el circulito rojo con número que aparece en el menú
+     junto a "Recordatorios" cuando hay algo que atender.
+   - .panel-alerta: el panel de la pantalla de Inicio que resume las
+     alertas y lleva a la sección correspondiente.
+   ===================================================================== */
+
+/* Circulito rojo del menú (empujado hacia la derecha de la opción) */
+.insignia {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  margin-left: auto;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+  background: #d92d20;
+  border-radius: 999px;
+}
+
+/* Panel de alertas en Inicio */
+.panel-alerta {
+  display: block;
+  max-width: 620px;
+  margin-top: 18px;
+  padding: 14px 18px;
+  color: #7a271a;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid #fecdca;
+  border-left: 6px solid #d92d20;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(20, 60, 40, 0.14);
+}
+.panel-alerta strong { display: block; margin-bottom: 2px; }
+.panel-alerta span { font-size: 14px; }
+.panel-alerta:hover { box-shadow: 0 12px 28px rgba(20, 60, 40, 0.22); }
