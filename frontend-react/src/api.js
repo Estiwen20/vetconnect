@@ -119,6 +119,32 @@ export async function registrarse(correo, password, rol) {
 }
 
 // ---------------------------------------------------------------------
+// RECUPERACIÓN DE CONTRASEÑA (HU-10)
+// También son rutas públicas: no llevan token.
+// ---------------------------------------------------------------------
+
+// Pide que se envíe al correo un enlace para crear una nueva contraseña.
+// El servidor responde siempre lo mismo, exista o no el correo.
+export async function solicitarRecuperacion(correo) {
+  const { ok, datos } = await peticion(
+    '/api/auth/olvide-password',
+    { method: 'POST', body: { correo } },
+    false
+  )
+  return { ok, datos }
+}
+
+// Guarda la nueva contraseña. "token" es el que venía en el enlace del correo.
+export async function restablecerPassword(token, password) {
+  const { ok, datos } = await peticion(
+    '/api/auth/restablecer-password',
+    { method: 'POST', body: { token, password } },
+    false
+  )
+  return { ok, datos }
+}
+
+// ---------------------------------------------------------------------
 // FOTOS (veterinarios y mascotas)
 // ---------------------------------------------------------------------
 

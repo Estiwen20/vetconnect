@@ -1,0 +1,80 @@
+/* =====================================================================
+   VetConnect - Estilos de la recuperación de contraseña (HU-10)
+   Archivo: frontend-react/src/pages/recuperacion.css
+
+   Complementa a landing.css (reutiliza .acceso-modal, .campo, .mensaje,
+   .btn-enviar...). Todo va dentro de ".landing", igual que allá.
+   ===================================================================== */
+
+/* Texto de introducción dentro de la ventana de acceso */
+.landing .recuperar-intro { position: relative; z-index: 2; margin-bottom: 16px; }
+.landing .recuperar-intro h3 {
+  font-family: var(--fuente-titulo);
+  font-size: 18px;
+  color: var(--titulo);
+}
+.landing .recuperar-intro p { margin-top: 4px; font-size: 14px; color: var(--gris); }
+
+/* Botón que parece un enlace de texto (zona táctil de 44px+ para el celular) */
+.landing .enlace-texto {
+  position: relative;
+  z-index: 2;
+  display: block;
+  margin: 12px auto 0;
+  padding: 12px 8px;
+  font-family: var(--fuente);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--verde-oscuro);
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.landing .enlace-texto:hover { color: var(--verde); }
+
+/* Botón secundario (borde verde, fondo blanco) */
+.landing .btn-secundario {
+  color: var(--verde-oscuro);
+  background: #ffffff;
+  border: 1.5px solid var(--verde);
+}
+.landing .btn-secundario:hover { background: var(--verde-claro); }
+
+/* Un <Link> con la apariencia del botón verde grande */
+.landing .btn-enviar.como-enlace {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+/* Pantalla completa de "Nueva contraseña": tarjeta centrada en todos
+   los tamaños. 100vh primero y 100dvh después: así en el celular se
+   respeta la barra del navegador que sube y baja. */
+.landing .pagina-clave {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 20px;
+  background: linear-gradient(160deg, var(--verde-claro) 0%, #ffffff 70%);
+}
+.landing .pagina-clave .acceso-modal {
+  box-shadow: 0 18px 50px rgba(13, 138, 71, 0.18);
+}
+/* El título de esta pantalla es h1 (en la ventana de acceso es h2) */
+.landing .pagina-clave .acceso-cabecera h1 {
+  font-family: var(--fuente-titulo);
+  font-size: 24px;
+  color: var(--verde-oscuro);
+}
+
+/* Celulares angostos: menos relleno para que el formulario respire */
+@media (max-width: 420px) {
+  .landing .pagina-clave { padding: 12px; }
+  .landing .pagina-clave .acceso-modal { padding: 28px 20px 22px; }
+}

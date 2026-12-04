@@ -17,8 +17,9 @@
 // =====================================================================
 
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { leerSesion, iniciarSesion, registrarse } from '../api.js'
+import FormRecuperar from '../components/FormRecuperar.jsx' // HU-10
 import './landing.css'
 
 // ---------------------------------------------------------------------
@@ -300,7 +301,10 @@ function ModalAcceso({ pestanaInicial, onCerrar }) {
           </div>
         )}
 
-        {pestana === 'login' ? (
+        {pestana === 'recuperar' ? (
+          // HU-10: pide el correo para enviar el enlace de recuperación
+          <FormRecuperar correoInicial={loginCorreo} onVolver={() => cambiarPestana('login')} />
+        ) : pestana === 'login' ? (
           // "noValidate" apaga los avisos del navegador para que se vean
           // los mensajes en español que manda nuestro servidor
           <form className="formulario" onSubmit={enviarLogin} noValidate>
@@ -326,6 +330,10 @@ function ModalAcceso({ pestanaInicial, onCerrar }) {
             />
             <button type="submit" className="btn-enviar" disabled={cargando}>
               {cargando ? 'Entrando...' : 'Entrar'}
+            </button>
+            {/* HU-10: lleva al formulario de recuperación */}
+            <button type="button" className="enlace-texto" onClick={() => cambiarPestana('recuperar')}>
+              ¿Olvidaste tu contraseña?
             </button>
           </form>
         ) : (
@@ -375,7 +383,10 @@ export default function Landing() {
   const usuario = leerSesion() // null si no hay sesión iniciada
 
   // Cuál pestaña de la ventana está abierta: 'login', 'registro' o null (cerrada)
-  const [modal, setModal] = useState(null)
+  // HU-10: si se llega desde la pantalla "Nueva contraseña", la ventana
+  // puede abrirse sola (state.abrir = 'login' o 'recuperar')
+  const ubicacion = useLocation()
+  const [modal, setModal] = useState(ubicacion.state?.abrir ?? null)
   const cerrarModal = useCallback(() => setModal(null), [])
 
   // Abre la ventana de acceso. Si ya hay una sesión iniciada, en vez de

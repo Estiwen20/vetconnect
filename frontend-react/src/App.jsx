@@ -6,6 +6,7 @@
 // Define qué pantalla se muestra según la dirección del navegador (las
 // "rutas"):
 //   /        -> página de bienvenida (con inicio de sesión y registro)
+//   /restablecer-password -> nueva contraseña (enlace del correo, sin sesión)
 //   /inicio  -> pantalla de inicio de la app, dentro del Layout (con el
 //               menú lateral, la barra inferior y el aviso flotante).
 //               Solo entra quien tenga sesión iniciada.
@@ -21,6 +22,7 @@ import Inicio from './pages/Inicio.jsx'
 import Veterinarios from './pages/Veterinarios.jsx'
 import Mascotas from './pages/Mascotas.jsx'
 import Historias from './pages/Historias.jsx'
+import RestablecerPassword from './pages/RestablecerPassword.jsx'
 
 // ---------------------------------------------------------------------
 // RUTA PROTEGIDA
@@ -43,6 +45,8 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      {/* HU-10: pantalla pública a la que lleva el enlace del correo */}
+      <Route path="/restablecer-password" element={<RestablecerPassword />} />
 
       <Route
         element={

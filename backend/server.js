@@ -22,6 +22,7 @@ const path = require('path');       // ayuda a armar rutas de carpetas sin error
 // 3. Importa la conexión a la base de datos que creamos en db.js
 const pool = require('./db');
 const rutasAuth = require('./routes/auth');
+const rutasRecuperacion = require('./routes/recuperacion'); // HU-10
 const rutasVeterinarios = require('./routes/veterinarios');
 const rutasMascotas = require('./routes/mascotas');
 // 4. Crea la aplicación de Express (el servidor en sí)
@@ -48,6 +49,7 @@ app.use(express.json({ limit: '2mb' }));
 // carpeta "frontend", que queda una carpeta arriba de "backend"
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 app.use('/api/auth', rutasAuth);
+app.use('/api/auth', rutasRecuperacion); // HU-10: olvide-password y restablecer-password
 app.use('/api/veterinarios', rutasVeterinarios);
 app.use('/api/mascotas', rutasMascotas);
 app.use('/api/fotos', rutasFotos);
