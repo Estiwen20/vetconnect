@@ -4,13 +4,13 @@
 //
 // Qué hace este archivo:
 // Es la página de entrada de la app (dirección "/"). Tiene:
-//   1. Una barra superior con los botones "Iniciar sesión" y "Registrarse"
+//   1. Una barra superior con el botón "Iniciar sesión"
 //   2. Un bloque grande de bienvenida con el logo
 //   3. Una sección con lo que ofrece la app
 //   4. Una guía rápida para empezar
 //   5. Una banda final y el pie de página
 //   6. Una ventana emergente con los formularios de inicio de sesión y
-//      registro, conectada a las rutas de /api/auth
+//      recuperación de contraseña, conectada a las rutas de /api/auth
 //
 // Si ya hay una sesión iniciada, los botones llevan directo a la app.
 // Los estilos están en landing.css (todos empiezan con ".landing").
@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { leerSesion, iniciarSesion, registrarse } from '../api.js'
+import { leerSesion, iniciarSesion } from '../api.js'
 import FormRecuperar from '../components/FormRecuperar.jsx' // HU-10
 import './landing.css'
 
@@ -90,8 +90,8 @@ const FUNCIONES = [
 ]
 
 const PASOS = [
-  { titulo: 'Crea tu cuenta', texto: 'Regístrate con tu correo y elige tu rol.' },
-  { titulo: 'Registra a tu equipo', texto: 'Agrega a los veterinarios con su horario de servicio.' },
+  { titulo: 'Entra a tu cuenta', texto: 'Inicia sesión con tu correo. Si eres veterinario, usa la invitación que te envía el administrador.' },
+  { titulo: 'Invita a tu equipo', texto: 'Registra a los veterinarios con su horario y envíales su invitación por correo.' },
   { titulo: 'Guarda propietarios y mascotas', texto: 'Anota los datos de cada dueño y de sus mascotas.' },
   { titulo: 'Agenda y atiende', texto: 'Programa citas y guarda cada atención en la historia clínica.' },
 ]
@@ -162,10 +162,12 @@ function CampoClave({ id, etiqueta, valor, alCambiar, placeholder, autoComplete 
 }
 
 // ---------------------------------------------------------------------
-// VENTANA EMERGENTE: INICIO DE SESIÓN Y REGISTRO
+// VENTANA EMERGENTE: INICIO DE SESIÓN Y RECUPERACIÓN DE CONTRASEÑA
 // Solo existe mientras está abierta. Cuando se cierra, React la quita y
 // al abrirla de nuevo empieza limpia, sin datos de la vez anterior.
-//   pestanaInicial -> 'login' o 'registro'
+//   pestanaInicial -> 'login' o 'recuperar'
+// (No hay registro abierto: los veterinarios se registran con el enlace
+// de invitación, en la pantalla /registro.)
 //   onCerrar       -> función que cierra la ventana
 // ---------------------------------------------------------------------
 function ModalAcceso({ pestanaInicial, onCerrar }) {
@@ -178,9 +180,6 @@ function ModalAcceso({ pestanaInicial, onCerrar }) {
   // Datos de cada formulario
   const [loginCorreo, setLoginCorreo] = useState('')
   const [loginPassword, setLoginPassword] = useState('')
-  const [registroCorreo, setRegistroCorreo] = useState('')
-  const [registroPassword, setRegistroPassword] = useState('')
-  const [registroRol, setRegistroRol] = useState('veterinario')
 
   // Mientras la ventana está abierta: se bloquea el movimiento de la
   // página de atrás y la tecla Esc la cierra. Al cerrarse se deja todo
@@ -200,7 +199,7 @@ function ModalAcceso({ pestanaInicial, onCerrar }) {
     }
   }, [onCerrar])
 
-  // Cambia entre la pestaña de login y la de registro
+  // Cambia entre el login y la recuperación de contraseña
   function cambiarPestana(cual) {
     setPestana(cual)
     setMensaje(null)
@@ -220,32 +219,6 @@ function ModalAcceso({ pestanaInicial, onCerrar }) {
         navigate('/inicio')
       } else {
         setMensaje({ tipo: 'error', texto: datos.mensaje || 'No se pudo iniciar sesión' })
-      }
-    } catch (error) {
-      setMensaje({ tipo: 'error', texto: 'No se pudo conectar con el servidor' })
-    } finally {
-      setCargando(false)
-    }
-  }
-
-  // CREAR CUENTA: manda correo, contraseña y rol. Si sale bien, pasa a
-  // la pestaña de login con el correo ya escrito para que solo pongas la clave.
-  async function enviarRegistro(evento) {
-    evento.preventDefault()
-    setMensaje(null)
-    setCargando(true)
-
-    try {
-      const { ok, datos } = await registrarse(registroCorreo, registroPassword, registroRol)
-      if (ok) {
-        setLoginCorreo(registroCorreo.trim())
-        setLoginPassword('')
-        setRegistroCorreo('')
-        setRegistroPassword('')
-        setPestana('login')
-        setMensaje({ tipo: 'exito', texto: 'Cuenta creada. Ya puedes iniciar sesión.' })
-      } else {
-        setMensaje({ tipo: 'error', texto: datos.mensaje || 'No se pudo crear la cuenta' })
       }
     } catch (error) {
       setMensaje({ tipo: 'error', texto: 'No se pudo conectar con el servidor' })
@@ -276,24 +249,6 @@ function ModalAcceso({ pestanaInicial, onCerrar }) {
           <p>Todo en un solo lugar</p>
         </div>
 
-        {/* Pestañas para cambiar entre los dos formularios */}
-        <div className="pestanas">
-          <button
-            type="button"
-            className={pestana === 'login' ? 'activa' : undefined}
-            onClick={() => cambiarPestana('login')}
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            className={pestana === 'registro' ? 'activa' : undefined}
-            onClick={() => cambiarPestana('registro')}
-          >
-            Crear cuenta
-          </button>
-        </div>
-
         {/* Aquí aparecen los mensajes de error o éxito */}
         {mensaje && (
           <div className={'mensaje ' + mensaje.tipo} role="alert">
@@ -304,7 +259,7 @@ function ModalAcceso({ pestanaInicial, onCerrar }) {
         {pestana === 'recuperar' ? (
           // HU-10: pide el correo para enviar el enlace de recuperación
           <FormRecuperar correoInicial={loginCorreo} onVolver={() => cambiarPestana('login')} />
-        ) : pestana === 'login' ? (
+        ) : (
           // "noValidate" apaga los avisos del navegador para que se vean
           // los mensajes en español que manda nuestro servidor
           <form className="formulario" onSubmit={enviarLogin} noValidate>
@@ -336,39 +291,6 @@ function ModalAcceso({ pestanaInicial, onCerrar }) {
               ¿Olvidaste tu contraseña?
             </button>
           </form>
-        ) : (
-          <form className="formulario" onSubmit={enviarRegistro} noValidate>
-            <div className="campo">
-              <label htmlFor="registro-correo">Correo electrónico</label>
-              <input
-                id="registro-correo"
-                type="email"
-                placeholder="correo@ejemplo.com"
-                autoComplete="email"
-                autoFocus
-                value={registroCorreo}
-                onChange={(e) => setRegistroCorreo(e.target.value)}
-              />
-            </div>
-            <CampoClave
-              id="registro-password"
-              etiqueta="Contraseña"
-              placeholder="Mínimo 6 caracteres"
-              autoComplete="new-password"
-              valor={registroPassword}
-              alCambiar={setRegistroPassword}
-            />
-            <div className="campo">
-              <label htmlFor="registro-rol">Rol</label>
-              <select id="registro-rol" value={registroRol} onChange={(e) => setRegistroRol(e.target.value)}>
-                <option value="veterinario">Veterinario</option>
-                <option value="administrador">Administrador</option>
-              </select>
-            </div>
-            <button type="submit" className="btn-enviar" disabled={cargando}>
-              {cargando ? 'Creando cuenta...' : 'Crear cuenta'}
-            </button>
-          </form>
         )}
       </div>
     </div>
@@ -382,7 +304,7 @@ export default function Landing() {
   const navigate = useNavigate()
   const usuario = leerSesion() // null si no hay sesión iniciada
 
-  // Cuál pestaña de la ventana está abierta: 'login', 'registro' o null (cerrada)
+  // Cuál pestaña de la ventana está abierta: 'login', 'recuperar' o null (cerrada)
   // HU-10: si se llega desde la pantalla "Nueva contraseña", la ventana
   // puede abrirse sola (state.abrir = 'login' o 'recuperar')
   const ubicacion = useLocation()
@@ -414,22 +336,11 @@ export default function Landing() {
             <a href="#guia">Cómo empezar</a>
           </nav>
 
-          {/* Botones de acceso. Con sesión iniciada, el primero pasa a
-              decir "Mi sesión" y "Registrarse" desaparece. */}
+          {/* Botón de acceso. Con sesión iniciada pasa a decir "Mi sesión". */}
           <div className="barra-botones">
             <button type="button" className="btn btn-borde" onClick={() => abrir('login')}>
               {usuario ? 'Mi sesión' : 'Iniciar sesión'}
             </button>
-            {!usuario && (
-              <button
-                type="button"
-                id="btn-barra-registro"
-                className="btn btn-verde"
-                onClick={() => abrir('registro')}
-              >
-                Registrarse
-              </button>
-            )}
           </div>
         </div>
       </header>
@@ -452,10 +363,7 @@ export default function Landing() {
                 recordatorios, inventario y personal, organizados y siempre a la mano.
               </p>
               <div className="hero-botones">
-                <button type="button" className="btn btn-blanco btn-grande" onClick={() => abrir('registro')}>
-                  Crear cuenta
-                </button>
-                <button type="button" className="btn btn-borde-blanco btn-grande" onClick={() => abrir('login')}>
+                <button type="button" className="btn btn-blanco btn-grande" onClick={() => abrir('login')}>
                   Iniciar sesión
                 </button>
               </div>
@@ -533,12 +441,9 @@ export default function Landing() {
             ))}
 
             <h2>¿Listo para dejar el papel?</h2>
-            <p>Crea tu cuenta y empieza a organizar tu veterinaria hoy.</p>
+            <p>Inicia sesión y empieza a organizar tu veterinaria hoy.</p>
             <div className="hero-botones">
-              <button type="button" className="btn btn-blanco btn-grande" onClick={() => abrir('registro')}>
-                Registrarse
-              </button>
-              <button type="button" className="btn btn-borde-blanco btn-grande" onClick={() => abrir('login')}>
+              <button type="button" className="btn btn-blanco btn-grande" onClick={() => abrir('login')}>
                 Iniciar sesión
               </button>
             </div>
@@ -548,7 +453,7 @@ export default function Landing() {
 
       <footer className="pie">© 2026 VetConnect · Todo en un solo lugar</footer>
 
-      {/* Ventana de inicio de sesión y registro (solo existe mientras está abierta) */}
+      {/* Ventana de inicio de sesión (solo existe mientras está abierta) */}
       {modal && <ModalAcceso pestanaInicial={modal} onCerrar={cerrarModal} />}
     </div>
   )

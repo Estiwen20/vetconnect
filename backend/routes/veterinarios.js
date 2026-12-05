@@ -18,6 +18,7 @@
 const express = require('express');
 const pool = require('../db');
 const verificarToken = require('../middleware/verificarToken');
+const soloAdmin = require('../middleware/soloAdmin');
 
 const router = express.Router();
 
@@ -35,6 +36,7 @@ router.use(verificarToken);
 const CONSULTA_BASE = `
   SELECT v.id, v.nombre_completo, v.documento, v.tarjeta_profesional,
          v.especialidad, v.correo, v.telefono, v.activo,
+         (v.usuario_id IS NOT NULL) AS tiene_cuenta,
             CASE WHEN v.foto_archivo IS NULL THEN NULL
               ELSE '/uploads/veterinarios/' || v.foto_archivo END AS foto,
          COALESCE(
@@ -194,7 +196,7 @@ async function guardarHorarios(cliente, veterinarioId, horarios) {
 // "transacción": o se guarda todo, o no se guarda nada. Así nunca
 // queda un veterinario a medias (por ejemplo, sin sus horarios).
 // ---------------------------------------------------------------------
-router.post('/', async (req, res) => {
+router.post('/', soloAdmin, async (req, res) => {
   // 1. Valida los datos que llegaron
   const { error, faltantes, datos } = validarVeterinario(req.body);
   if (error) {
@@ -313,7 +315,7 @@ router.get('/:id', async (req, res) => {
 // reemplaza los anteriores. Los horarios se borran y se vuelven a
 // guardar con la versión nueva, todo dentro de una transacción.
 // ---------------------------------------------------------------------
-router.put('/:id', async (req, res) => {
+router.put('/:id', soloAdmin, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     return res.status(400).json({ mensaje: 'Identificador de veterinario no válido' });
@@ -393,7 +395,7 @@ router.put('/:id', async (req, res) => {
 // para volver a habilitar. No se borra nada: su información y el
 // historial de sus atenciones se conservan.
 // ---------------------------------------------------------------------
-router.patch('/:id/estado', async (req, res) => {
+router.patch('/:id/estado', soloAdmin, async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) {

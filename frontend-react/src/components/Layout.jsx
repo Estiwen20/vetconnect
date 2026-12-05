@@ -79,6 +79,15 @@ const MENU = [
       </>
     ),
   },
+  {
+    id: 'dashboard', texto: 'Dashboard', ruta: '/dashboard', lista: true,
+    icono: (
+      <>
+        <path d="M3 3v18h18" />
+        <path d="M8 17v-5M13 17V7M18 17v-8" />
+      </>
+    ),
+  },
   { id: 'mascotas', texto: 'Mascotas', ruta: '/mascotas', lista: true, relleno: true },
   {
     id: 'historias', texto: 'Historias clínicas', ruta: '/historias', lista: true,

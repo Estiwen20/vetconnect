@@ -9,7 +9,7 @@
 //     entrada" (token) y los datos del usuario, guardados en el navegador
 //   - api(url, opciones): hace una petición al servidor enviando el
 //     token (para las rutas que piden sesión iniciada)
-//   - iniciarSesion y registrarse: llaman a las rutas públicas del login
+//   - iniciarSesion, validarInvitacion y registrarseConInvitacion: rutas públicas
 //   - subirFoto y quitarFoto: manejan la foto de un veterinario o de una mascota
 //
 // Las pantallas lo usan así:
@@ -48,6 +48,13 @@ export function guardarSesion(token, usuario) {
 export function cerrarSesion() {
   localStorage.removeItem(CLAVE_TOKEN)
   localStorage.removeItem(CLAVE_USUARIO)
+}
+
+// ¿La persona con sesión iniciada es administrador? Sirve para mostrar u
+// ocultar botones. La seguridad real está en el servidor, que vuelve a
+// comprobar el rol en cada petición.
+export function esAdmin() {
+  return leerSesion()?.rol === 'administrador'
 }
 
 // ---------------------------------------------------------------------
@@ -108,11 +115,23 @@ export async function iniciarSesion(correo, password) {
   return { ok, datos }
 }
 
-// Crea una cuenta nueva (no inicia sesión por sí sola)
-export async function registrarse(correo, password, rol) {
+// Revisa que el token de una invitación sea válido. Si lo es, devuelve
+// { correo, nombre } para mostrarlos en la pantalla de registro.
+export async function validarInvitacion(token) {
+  const { ok, datos } = await peticion(
+    '/api/auth/invitacion?token=' + encodeURIComponent(token),
+    { method: 'GET' },
+    false
+  )
+  return { ok, datos }
+}
+
+// Crea la cuenta de un veterinario con su invitación (no inicia sesión
+// por sí sola). El correo y el rol los define la invitación en el servidor.
+export async function registrarseConInvitacion(token, password) {
   const { ok, datos } = await peticion(
     '/api/auth/registro',
-    { method: 'POST', body: { correo, password, rol } },
+    { method: 'POST', body: { token, password } },
     false
   )
   return { ok, datos }

@@ -24,7 +24,7 @@
 // =====================================================================
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from '../api.js'
+import { api, esAdmin } from '../api.js'
 import { normalizar } from '../utils.js'
 import { useAviso } from '../components/Layout.jsx'
 import Ventana from '../components/Ventana.jsx'
@@ -366,6 +366,7 @@ function FormularioMovimiento({ medicamento, onCerrar, onGuardado }) {
 // PANTALLA DE INVENTARIO
 // ---------------------------------------------------------------------
 export default function Inventario() {
+  const admin = esAdmin() // el veterinario solo consulta; el administrador gestiona
   const mostrarAviso = useAviso() // el aviso flotante, que viene del Layout
 
   const [medicamentos, setMedicamentos] = useState([]) // la lista completa que llega del servidor
@@ -463,8 +464,12 @@ export default function Inventario() {
     mensaje = (
       <>
         Aún no hay medicamentos registrados.
-        <br />
-        Toca «Nuevo medicamento» para agregar el primero.
+        {admin && (
+          <>
+            <br />
+            Toca «Nuevo medicamento» para agregar el primero.
+          </>
+        )}
       </>
     )
   } else if (resultados.length === 0) {
@@ -524,12 +529,14 @@ export default function Inventario() {
           <p>Controla los medicamentos y sus existencias</p>
         </header>
 
-        {/* Botón para registrar un medicamento nuevo */}
-        <div className="barra-acciones">
-          <button type="button" className="btn btn-oscuro" onClick={() => setFormulario({ medicamento: null })}>
-            + Nuevo medicamento
-          </button>
-        </div>
+        {/* Botón para registrar un medicamento nuevo (solo administrador) */}
+        {admin && (
+          <div className="barra-acciones">
+            <button type="button" className="btn btn-oscuro" onClick={() => setFormulario({ medicamento: null })}>
+              + Nuevo medicamento
+            </button>
+          </div>
+        )}
 
         {/* Panel con las pestañas y el buscador */}
         <section className="tarjeta-app" aria-label="Filtros de la lista">
@@ -612,6 +619,7 @@ export default function Inventario() {
                 <button type="button" className="btn btn-secundario" onClick={() => setDetalleId(null)}>
                   Cerrar
                 </button>
+                {admin && (<>
                 <button
                   type="button"
                   className="btn btn-principal"
@@ -645,6 +653,7 @@ export default function Inventario() {
                 >
                   {medDetalle.activo ? 'Marcar inactivo' : 'Activar'}
                 </button>
+                </>)}
               </>
             }
           >

@@ -7,6 +7,7 @@
 // "rutas"):
 //   /        -> página de bienvenida (con inicio de sesión y registro)
 //   /restablecer-password -> nueva contraseña (enlace del correo, sin sesión)
+//   /registro -> crear cuenta con la invitación que envía un administrador
 //   /inicio  -> pantalla de inicio de la app, dentro del Layout (con el
 //               menú lateral, la barra inferior y el aviso flotante).
 //               Solo entra quien tenga sesión iniciada.
@@ -25,7 +26,9 @@ import Historias from './pages/Historias.jsx'
 import Citas from './pages/Citas.jsx'
 import Inventario from './pages/Inventario.jsx'
 import RestablecerPassword from './pages/RestablecerPassword.jsx'
+import Registro from './pages/Registro.jsx'
 import Recordatorios from './pages/Recordatorios.jsx'
+import Dashboard from './pages/Dashboard.jsx'
 
 // ---------------------------------------------------------------------
 // RUTA PROTEGIDA
@@ -50,6 +53,8 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       {/* HU-10: pantalla pública a la que lleva el enlace del correo */}
       <Route path="/restablecer-password" element={<RestablecerPassword />} />
+      {/* Pantalla pública a la que lleva el enlace de invitación del correo */}
+      <Route path="/registro" element={<Registro />} />
 
       <Route
         element={
@@ -59,6 +64,7 @@ export default function App() {
         }
       >
         <Route path="/inicio" element={<Inicio />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/veterinarios" element={<Veterinarios />} />
         <Route path="/mascotas" element={<Mascotas />} />
         <Route path="/historias" element={<Historias />} />

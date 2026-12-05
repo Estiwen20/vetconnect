@@ -31,11 +31,16 @@ const fs = require('fs');
 const crypto = require('crypto');
 const pool = require('../db');
 const verificarToken = require('../middleware/verificarToken');
+const soloAdmin = require('../middleware/soloAdmin');
 
 const router = express.Router();
 
 // El "portero": todas las rutas de este archivo piden sesión iniciada
 router.use(verificarToken);
+
+// Las fotos de veterinarios solo las gestiona un administrador
+// (las de mascotas las pueden cambiar también los veterinarios)
+router.use('/veterinarios', soloAdmin);
 
 // ---------------------------------------------------------------------
 // CONFIGURACIÓN

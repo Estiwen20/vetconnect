@@ -18,7 +18,7 @@
 // =====================================================================
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, quitarFoto, subirFoto } from '../api.js'
+import { api, esAdmin, quitarFoto, subirFoto } from '../api.js'
 import { normalizar } from '../utils.js'
 import { useAviso } from '../components/Layout.jsx'
 import Ventana from '../components/Ventana.jsx'
@@ -295,6 +295,8 @@ function FormularioVeterinario({ veterinario, onCerrar, onGuardado }) {
 // ---------------------------------------------------------------------
 export default function Veterinarios() {
   const mostrarAviso = useAviso() // el aviso flotante, que viene del Layout
+  const admin = esAdmin() // solo el administrador crea, edita, inhabilita e invita
+  const [invitando, setInvitando] = useState(false)
 
   const [veterinarios, setVeterinarios] = useState([]) // la lista completa que llega del servidor
   const [estadoCarga, setEstadoCarga] = useState('cargando') // 'cargando', 'listo' o 'error'
@@ -354,6 +356,26 @@ export default function Veterinarios() {
     }
   }
 
+  // Envía por correo la invitación para que el veterinario cree su cuenta
+  async function invitar(vet) {
+    if (!vet.correo) {
+      mostrarAviso('Agrega el correo del veterinario (botón Editar) para poder invitarlo')
+      return
+    }
+    setInvitando(true)
+    try {
+      const { ok, datos } = await api('/api/invitaciones', {
+        method: 'POST',
+        body: { veterinario_id: vet.id },
+      })
+      mostrarAviso(datos.mensaje || (ok ? 'Invitación enviada' : 'No se pudo enviar la invitación'))
+    } catch (error) {
+      mostrarAviso('No se pudo conectar con el servidor')
+    } finally {
+      setInvitando(false)
+    }
+  }
+
   // El botón de inhabilitar pide confirmación; el de habilitar no la necesita
   function alTocarEstado(vet) {
     if (vet.activo) setPorInhabilitar(vet)
@@ -387,8 +409,12 @@ export default function Veterinarios() {
     mensaje = (
       <>
         Aún no hay veterinarios registrados.
-        <br />
-        Toca «Nuevo veterinario» para agregar el primero.
+        {admin && (
+          <>
+            <br />
+            Toca «Nuevo veterinario» para agregar el primero.
+          </>
+        )}
       </>
     )
   } else if (resultados.length === 0) {
@@ -444,12 +470,14 @@ export default function Veterinarios() {
           <p>Registra y administra al personal de la veterinaria</p>
         </header>
 
-        {/* Botón para registrar un veterinario nuevo */}
-        <div className="barra-acciones">
-          <button type="button" className="btn btn-oscuro" onClick={() => setFormulario({ veterinario: null })}>
-            + Nuevo veterinario
-          </button>
-        </div>
+        {/* Botón para registrar un veterinario nuevo (solo administrador) */}
+        {admin && (
+          <div className="barra-acciones">
+            <button type="button" className="btn btn-oscuro" onClick={() => setFormulario({ veterinario: null })}>
+              + Nuevo veterinario
+            </button>
+          </div>
+        )}
 
         {/* Panel con las pestañas y el buscador */}
         <section className="tarjeta-app" aria-label="Filtros de la lista">
@@ -533,33 +561,54 @@ export default function Veterinarios() {
             titulo={vetPerfil.nombre_completo}
             subtitulo={vetPerfil.especialidad}
             etiquetas={
-              <Chip color={vetPerfil.activo ? 'verde' : 'gris'}>{vetPerfil.activo ? 'Activo' : 'Inhabilitado'}</Chip>
+              <>
+                <Chip color={vetPerfil.activo ? 'verde' : 'gris'}>{vetPerfil.activo ? 'Activo' : 'Inhabilitado'}</Chip>
+                {admin && (
+                  <Chip color={vetPerfil.tiene_cuenta ? 'azul' : 'gris'}>
+                    {vetPerfil.tiene_cuenta ? 'Con acceso a la app' : 'Sin acceso a la app'}
+                  </Chip>
+                )}
+              </>
             }
             acciones={
               <>
                 <button type="button" className="btn btn-secundario" onClick={() => setPerfilId(null)}>
                   Cerrar
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-principal"
-                  onClick={() => {
-                    setPerfilId(null)
-                    setFormulario({ veterinario: vetPerfil })
-                  }}
-                >
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  className={`btn ${vetPerfil.activo ? 'btn-peligro' : 'btn-secundario'}`}
-                  onClick={() => {
-                    setPerfilId(null)
-                    alTocarEstado(vetPerfil)
-                  }}
-                >
-                  {vetPerfil.activo ? 'Inhabilitar' : 'Habilitar'}
-                </button>
+                {admin && (
+                  <>
+                    {vetPerfil.activo && !vetPerfil.tiene_cuenta && (
+                      <button
+                        type="button"
+                        className="btn btn-secundario"
+                        disabled={invitando}
+                        onClick={() => invitar(vetPerfil)}
+                      >
+                        {invitando ? 'Enviando...' : 'Invitar a la app'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-principal"
+                      onClick={() => {
+                        setPerfilId(null)
+                        setFormulario({ veterinario: vetPerfil })
+                      }}
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      className={`btn ${vetPerfil.activo ? 'btn-peligro' : 'btn-secundario'}`}
+                      onClick={() => {
+                        setPerfilId(null)
+                        alTocarEstado(vetPerfil)
+                      }}
+                    >
+                      {vetPerfil.activo ? 'Inhabilitar' : 'Habilitar'}
+                    </button>
+                  </>
+                )}
               </>
             }
           >

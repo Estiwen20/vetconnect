@@ -33,6 +33,7 @@
 const express = require('express');
 const pool = require('../db');
 const verificarToken = require('../middleware/verificarToken');
+const soloAdmin = require('../middleware/soloAdmin');
 
 const router = express.Router();
 
@@ -153,7 +154,7 @@ async function buscarPorId(id) {
 // Registra un medicamento nuevo.
 // Recibe: nombre, tipo, cantidad_disponible, unidad_medida, fecha_vencimiento
 // ---------------------------------------------------------------------
-router.post('/', async (req, res) => {
+router.post('/', soloAdmin, async (req, res) => {
   const { error, faltantes, datos } = validarMedicamento(req.body);
   if (error) {
     return res.status(400).json({ mensaje: error, faltantes });
@@ -227,7 +228,7 @@ router.get('/:id', async (req, res) => {
 // fecha de vencimiento). No cambia si está activo o inactivo: eso se
 // hace con la ruta de estado.
 // ---------------------------------------------------------------------
-router.put('/:id', async (req, res) => {
+router.put('/:id', soloAdmin, async (req, res) => {
   const id = leerId(req.params.id);
   if (!id) {
     return res.status(400).json({ mensaje: 'Identificador de medicamento no válido' });
@@ -273,7 +274,7 @@ router.put('/:id', async (req, res) => {
 // Registra una entrada (agrega unidades) o una salida (retira unidades).
 // Recibe: tipo ("entrada" o "salida") y cantidad (entero mayor que cero)
 // ---------------------------------------------------------------------
-router.patch('/:id/cantidad', async (req, res) => {
+router.patch('/:id/cantidad', soloAdmin, async (req, res) => {
   const id = leerId(req.params.id);
   if (!id) {
     return res.status(400).json({ mensaje: 'Identificador de medicamento no válido' });
@@ -347,7 +348,7 @@ router.patch('/:id/cantidad', async (req, res) => {
 // Marca un medicamento como inactivo (activo: false) o lo vuelve a
 // activar (activo: true). No se borra nada, para conservar el historial.
 // ---------------------------------------------------------------------
-router.patch('/:id/estado', async (req, res) => {
+router.patch('/:id/estado', soloAdmin, async (req, res) => {
   const id = leerId(req.params.id);
   if (!id) {
     return res.status(400).json({ mensaje: 'Identificador de medicamento no válido' });

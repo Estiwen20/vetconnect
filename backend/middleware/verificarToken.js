@@ -4,53 +4,67 @@
 //
 // Qué hace este archivo:
 // Es un "portero". Se pone delante de las rutas que solo deben usar
-// personas con sesión iniciada (veterinarios, mascotas, citas, etc.).
-// Revisa que la petición traiga el token que entregó el login y que
-// sea válido. Si no lo trae o ya venció, responde con un error y la
-// petición no pasa. Si todo está bien, deja pasar y guarda los datos
-// del usuario (id y rol) en req.usuario para que la ruta los pueda usar.
+// personas con sesión iniciada. Revisa que la petición traiga el token
+// que entregó el login y que sea válido.
+//
+// Además, en cada petición consulta la base de datos para confirmar:
+//   - que el usuario todavía existe;
+//   - que su rol actual es el de la base (no el que quedó guardado en
+//     el token, que puede estar desactualizado);
+//   - que, si es veterinario, no haya sido inhabilitado (así un
+//     veterinario inhabilitado pierde el acceso de inmediato y no
+//     tiene que esperar a que venza su token de 8 horas).
+// Si todo está bien, deja pasar y guarda { id, rol, correo } en
+// req.usuario para que la ruta lo pueda usar.
 // =====================================================================
 
-// Librería para leer y comprobar el token
 const jwt = require('jsonwebtoken');
+const pool = require('../db');
 
-// Un middleware recibe tres cosas:
-//   req  -> la petición que llegó
-//   res  -> la respuesta que se va a enviar
-//   next -> una función que dice "todo bien, sigue a la ruta"
-function verificarToken(req, res, next) {
-  // El navegador manda el token en un encabezado llamado "authorization"
-  // con este formato:  Bearer <el token largo>
+async function verificarToken(req, res, next) {
   const encabezado = req.headers['authorization'];
 
-  // Si no viene el encabezado, o no tiene el formato correcto, se rechaza
   if (!encabezado || !encabezado.startsWith('Bearer ')) {
     return res.status(401).json({
       mensaje: 'Debes iniciar sesión para acceder',
     });
   }
 
-  // Separa la palabra "Bearer" del token y se queda solo con el token
   const token = encabezado.split(' ')[1];
 
+  // 1. ¿El token es auténtico y no ha vencido?
+  let datos;
   try {
-    // Comprueba que el token sea auténtico (firmado con nuestra frase
-    // secreta del .env) y que no haya vencido (duran 8 horas).
-    // Si algo falla, jwt.verify lanza un error y se va al "catch".
-    const datos = jwt.verify(token, process.env.JWT_SECRET);
-
-    // Guarda los datos del usuario (id y rol) para usarlos después
-    req.usuario = datos;
-
-    // Todo bien: deja pasar a la ruta
-    next();
+    datos = jwt.verify(token, process.env.JWT_SECRET);
   } catch (error) {
     return res.status(401).json({
       mensaje: 'Tu sesión expiró o no es válida. Inicia sesión de nuevo',
     });
   }
+
+  // 2. ¿La cuenta sigue existiendo y habilitada?
+  try {
+    const resultado = await pool.query(
+      `SELECT u.id, u.correo, u.rol, v.activo AS vet_activo
+         FROM usuarios u
+         LEFT JOIN veterinarios v ON v.usuario_id = u.id
+        WHERE u.id = $1`,
+      [datos.id]
+    );
+    const usuario = resultado.rows[0];
+
+    if (!usuario || usuario.vet_activo === false) {
+      return res.status(401).json({
+        mensaje: 'Tu cuenta no está habilitada. Contacta al administrador',
+      });
+    }
+
+    req.usuario = { id: usuario.id, rol: usuario.rol, correo: usuario.correo };
+    next();
+  } catch (error) {
+    console.error('Error al verificar la sesión:', error.message);
+    res.status(500).json({ mensaje: 'Error del servidor al verificar la sesión' });
+  }
 }
 
-// Exporta la función para usarla en las rutas con:
-//   const verificarToken = require('../middleware/verificarToken');
 module.exports = verificarToken;

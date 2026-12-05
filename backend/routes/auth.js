@@ -2,128 +2,191 @@
 // VetConnect - Rutas de registro e inicio de sesión (HU-1)
 // Archivo: backend/routes/auth.js
 //
-// Qué hace este archivo:
-// Define dos rutas:
-//   POST /api/auth/registro  -> crea una cuenta nueva
-//   POST /api/auth/login     -> verifica correo y contraseña y, si son
-//                               correctos, entrega un "token" (una
-//                               especie de pase de entrada) para usar
-//                               la app.
+// Rutas:
+//   GET  /api/auth/invitacion?token=...  -> revisa que la invitación sea
+//                                           válida y devuelve el correo
+//   POST /api/auth/registro              -> crea la cuenta de un
+//                                           veterinario CON invitación
+//   POST /api/auth/login                 -> verifica correo y contraseña
+//                                           y entrega el token de sesión
+//
+// Cómo se obtiene una cuenta:
+//   - Los administradores se crean con "npm run seed" (seed_admins.js).
+//   - Los veterinarios solo pueden registrarse con el enlace que les
+//     envía un administrador. El rol sale de la invitación, NUNCA de
+//     lo que envíe el formulario.
 // =====================================================================
 
-// 1. Importa las librerías necesarias
 const express = require('express');
-const bcrypt = require('bcryptjs');   // para cifrar y comparar contraseñas
-const jwt = require('jsonwebtoken');  // para crear el token de sesión
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 
-// 2. Importa la conexión a la base de datos.
-//    Ojo con la ruta: este archivo está dentro de "routes", por eso
-//    sube una carpeta con "../" para encontrar db.js
 const pool = require('../db');
+const { huella, tokenValido } = require('../tokens');
 
-// 3. Crea un "router": un mini-servidor donde agrupamos estas rutas.
-//    Luego server.js lo conecta bajo el prefijo /api/auth
 const router = express.Router();
 
-// Roles permitidos (los mismos que acepta la base de datos)
-const ROLES_VALIDOS = ['administrador', 'veterinario'];
+const MENSAJE_INVITACION_INVALIDA =
+  'La invitación no es válida o ya venció. Pide a un administrador que te envíe una nueva.';
+
+// Condición SQL de una invitación utilizable
+const INVITACION_VIGENTE = `
+  i.token_hash = $1
+  AND i.usado_en IS NULL
+  AND i.revocada_en IS NULL
+  AND i.expira_en > now()
+`;
 
 // ---------------------------------------------------------------------
-// REGISTRO
-// Recibe: correo, password y (opcional) rol
-// Criterios de HU-1 que cumple:
-//   - Se debe ingresar correo y contraseña
-//   - Se verifica que el correo no esté registrado antes
+// VALIDAR INVITACIÓN
+// Lo usa la pantalla de registro al abrirse, para mostrar el correo
+// (bloqueado) y el nombre de quien fue invitado.
 // ---------------------------------------------------------------------
-router.post('/registro', async (req, res) => {
+router.get('/invitacion', async (req, res) => {
   try {
-    // Saca los datos que envió el formulario
-    const { correo, password, rol } = req.body;
-
-    // Validación: que no falte ningún dato obligatorio
-    if (!correo || !password) {
-      return res.status(400).json({
-        mensaje: 'Debes ingresar el correo electrónico y la contraseña',
-      });
+    const { token } = req.query;
+    if (!tokenValido(token)) {
+      return res.status(400).json({ mensaje: MENSAJE_INVITACION_INVALIDA });
     }
 
-    // Limpia el correo: sin espacios y en minúsculas, para que
-    // "Ana@Vet.com" y "ana@vet.com" cuenten como el mismo correo
-    const correoLimpio = correo.trim().toLowerCase();
-
-    // Validación: que el correo tenga forma de correo (algo@algo.algo)
-    const formatoCorreo = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!formatoCorreo.test(correoLimpio)) {
-      return res.status(400).json({
-        mensaje: 'El correo electrónico no tiene un formato válido',
-      });
-    }
-
-    // Validación: contraseña de al menos 6 caracteres
-    if (password.length < 6) {
-      return res.status(400).json({
-        mensaje: 'La contraseña debe tener al menos 6 caracteres',
-      });
-    }
-
-    // Si no envían rol, queda como veterinario por defecto
-    const rolFinal = rol || 'veterinario';
-    if (!ROLES_VALIDOS.includes(rolFinal)) {
-      return res.status(400).json({
-        mensaje: 'El rol debe ser administrador o veterinario',
-      });
-    }
-
-    // Revisa si ya existe una cuenta con ese correo
-    const existente = await pool.query(
-      'SELECT id FROM usuarios WHERE correo = $1',
-      [correoLimpio]
-    );
-    if (existente.rows.length > 0) {
-      return res.status(409).json({
-        mensaje: 'Este correo electrónico ya está registrado',
-      });
-    }
-
-    // Cifra la contraseña. NUNCA se guarda la contraseña real:
-    // se guarda este código cifrado que no se puede "descifrar".
-    // El 10 es qué tan fuerte es el cifrado (10 es el valor estándar).
-    const passwordCifrada = await bcrypt.hash(password, 10);
-
-    // Guarda el usuario nuevo. Los $1, $2, $3 se reemplazan por los
-    // valores de la lista, y así se evita que alguien "cuele" código
-    // malicioso en los datos.
     const resultado = await pool.query(
-      `INSERT INTO usuarios (correo, password_hash, rol)
-       VALUES ($1, $2, $3)
-       RETURNING id, correo, rol`,
-      [correoLimpio, passwordCifrada, rolFinal]
+      `SELECT i.correo, v.nombre_completo
+         FROM invitaciones i
+         JOIN veterinarios v ON v.id = i.veterinario_id
+        WHERE ${INVITACION_VIGENTE}`,
+      [huella(token)]
     );
 
-    // 201 significa "creado correctamente"
-    res.status(201).json({
-      mensaje: 'Cuenta creada correctamente',
-      usuario: resultado.rows[0],
+    if (resultado.rows.length === 0) {
+      return res.status(400).json({ mensaje: MENSAJE_INVITACION_INVALIDA });
+    }
+
+    res.json({
+      correo: resultado.rows[0].correo,
+      nombre: resultado.rows[0].nombre_completo,
     });
   } catch (error) {
+    console.error('Error al validar invitación:', error.message);
+    res.status(500).json({ mensaje: 'Error del servidor al validar la invitación' });
+  }
+});
+
+// ---------------------------------------------------------------------
+// REGISTRO CON INVITACIÓN
+// Recibe: token (el del enlace) y password
+// El correo y el rol NO se reciben: salen de la invitación.
+// ---------------------------------------------------------------------
+router.post('/registro', async (req, res) => {
+  const { token, password } = req.body || {};
+
+  if (!tokenValido(token)) {
+    return res.status(400).json({ mensaje: MENSAJE_INVITACION_INVALIDA });
+  }
+  if (!password || typeof password !== 'string') {
+    return res.status(400).json({ mensaje: 'Debes ingresar la contraseña' });
+  }
+  if (password.length < 6) {
+    return res.status(400).json({ mensaje: 'La contraseña debe tener al menos 6 caracteres' });
+  }
+  if (password.length > 72) {
+    // bcrypt solo lee los primeros 72 caracteres; mejor avisar
+    return res.status(400).json({ mensaje: 'La contraseña no puede superar los 72 caracteres' });
+  }
+
+  // Transacción: o se hace todo (cuenta + enlace con la ficha +
+  // invitación gastada) o no se hace nada.
+  const cliente = await pool.connect();
+  try {
+    await cliente.query('BEGIN');
+
+    // FOR UPDATE bloquea la fila: si dos personas usan el mismo enlace
+    // al mismo tiempo, solo una lo logra.
+    const encontrada = await cliente.query(
+      `SELECT i.id, i.correo, i.veterinario_id
+         FROM invitaciones i
+        WHERE ${INVITACION_VIGENTE}
+        FOR UPDATE`,
+      [huella(token)]
+    );
+
+    if (encontrada.rows.length === 0) {
+      await cliente.query('ROLLBACK');
+      return res.status(400).json({ mensaje: MENSAJE_INVITACION_INVALIDA });
+    }
+
+    const invitacion = encontrada.rows[0];
+
+    // El correo no debe haberse registrado mientras tanto
+    const existente = await cliente.query('SELECT 1 FROM usuarios WHERE correo = $1', [
+      invitacion.correo,
+    ]);
+    if (existente.rows.length > 0) {
+      await cliente.query('ROLLBACK');
+      return res.status(409).json({ mensaje: 'Este correo electrónico ya está registrado' });
+    }
+
+    // Rol fijo: las invitaciones solo crean veterinarios
+    const passwordCifrada = await bcrypt.hash(password, 10);
+    const nuevo = await cliente.query(
+      `INSERT INTO usuarios (correo, password_hash, rol)
+       VALUES ($1, $2, 'veterinario')
+       RETURNING id, correo, rol`,
+      [invitacion.correo, passwordCifrada]
+    );
+
+    // Enlaza la cuenta con la ficha del veterinario (solo si la ficha
+    // todavía no tiene cuenta y sigue activa)
+    const enlazado = await cliente.query(
+      `UPDATE veterinarios
+          SET usuario_id = $1,
+              correo = COALESCE(correo, $3)
+        WHERE id = $2 AND usuario_id IS NULL AND activo = true`,
+      [nuevo.rows[0].id, invitacion.veterinario_id, invitacion.correo]
+    );
+    if (enlazado.rowCount === 0) {
+      await cliente.query('ROLLBACK');
+      return res.status(409).json({
+        mensaje: 'Este veterinario ya tiene cuenta o fue inhabilitado. Contacta al administrador.',
+      });
+    }
+
+    // Gasta la invitación (y cualquier otra pendiente de esa ficha)
+    await cliente.query(
+      `UPDATE invitaciones SET usado_en = now()
+        WHERE veterinario_id = $1 AND usado_en IS NULL AND revocada_en IS NULL`,
+      [invitacion.veterinario_id]
+    );
+
+    await cliente.query('COMMIT');
+    res.status(201).json({
+      mensaje: 'Cuenta creada correctamente. Ya puedes iniciar sesión.',
+      usuario: nuevo.rows[0],
+    });
+  } catch (error) {
+    try {
+      await cliente.query('ROLLBACK');
+    } catch (_) {
+      // si el rollback también falla, no hay nada más que hacer
+    }
+    if (error.code === '23505') {
+      return res.status(409).json({ mensaje: 'Este correo electrónico ya está registrado' });
+    }
     console.error('Error en registro:', error.message);
     res.status(500).json({ mensaje: 'Error del servidor al registrar la cuenta' });
+  } finally {
+    cliente.release();
   }
 });
 
 // ---------------------------------------------------------------------
 // INICIO DE SESIÓN
 // Recibe: correo y password
-// Criterios de HU-1 que cumple:
-//   - Con credenciales correctas da acceso (entrega el token)
-//   - Con credenciales incorrectas muestra un mensaje de error
 // ---------------------------------------------------------------------
 router.post('/login', async (req, res) => {
   try {
-    const { correo, password } = req.body;
+    const { correo, password } = req.body || {};
 
-    // Validación: que no falte ningún dato
-    if (!correo || !password) {
+    if (!correo || !password || typeof correo !== 'string' || typeof password !== 'string') {
       return res.status(400).json({
         mensaje: 'Debes ingresar el correo electrónico y la contraseña',
       });
@@ -131,37 +194,41 @@ router.post('/login', async (req, res) => {
 
     const correoLimpio = correo.trim().toLowerCase();
 
-    // Busca al usuario por su correo
+    // Trae también si el veterinario está activo (los administradores
+    // no tienen ficha, así que vet_activo llega NULL)
     const resultado = await pool.query(
-      'SELECT id, correo, password_hash, rol FROM usuarios WHERE correo = $1',
+      `SELECT u.id, u.correo, u.password_hash, u.rol, v.activo AS vet_activo
+         FROM usuarios u
+         LEFT JOIN veterinarios v ON v.usuario_id = u.id
+        WHERE u.correo = $1`,
       [correoLimpio]
     );
     const usuario = resultado.rows[0];
 
-    // Compara la contraseña escrita con la cifrada que está guardada.
-    // Si el usuario no existe o la contraseña no coincide, damos el
-    // MISMO mensaje en ambos casos, para no dar pistas de cuál falló.
+    // Mismo mensaje si el correo no existe o la contraseña es mala,
+    // para no dar pistas de cuál falló.
     const passwordCorrecta = usuario
       ? await bcrypt.compare(password, usuario.password_hash)
       : false;
 
     if (!passwordCorrecta) {
-      return res.status(401).json({
-        mensaje: 'Correo o contraseña incorrectos',
+      return res.status(401).json({ mensaje: 'Correo o contraseña incorrectos' });
+    }
+
+    // Veterinario inhabilitado: no entra (se avisa solo después de
+    // comprobar la contraseña, para no revelar cuentas a desconocidos)
+    if (usuario.vet_activo === false) {
+      return res.status(403).json({
+        mensaje: 'Tu cuenta está inhabilitada. Contacta al administrador.',
       });
     }
 
-    // Crea el token: guarda el id y el rol del usuario, lo firma con la
-    // frase secreta del .env y dura 8 horas. Pasado ese tiempo, hay que
-    // iniciar sesión otra vez.
     const token = jwt.sign(
       { id: usuario.id, rol: usuario.rol },
       process.env.JWT_SECRET,
       { expiresIn: '8h' }
     );
 
-    // Responde con el token y los datos básicos del usuario
-    // (sin la contraseña, claro)
     res.json({
       mensaje: 'Inicio de sesión exitoso',
       token,
@@ -173,5 +240,4 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// 4. Exporta el router para que server.js pueda conectarlo
 module.exports = router;
