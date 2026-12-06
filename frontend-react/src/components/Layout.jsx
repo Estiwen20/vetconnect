@@ -24,7 +24,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
-import { api, cerrarSesion } from '../api.js'
+import { api, cerrarSesion, esAdmin } from '../api.js'
 import { alertasRecordatorios, textoRecordatorios } from '../alertas.js'
 import '../alertas.css'
 
@@ -65,6 +65,7 @@ const CLAVE_AVISO_RECORDATORIOS = 'vc_aviso_recordatorios'
 //   lista  -> true si la pantalla ya está construida. Si es false, al
 //             tocarla aparece un aviso de "disponible pronto".
 //   icono  -> el dibujo (SVG de línea), o "relleno" para la huella
+//   soloAdmin -> (opcional) true si la opción solo la ven los administradores
 // Cuando termines una sección nueva, cambia su "lista" a true.
 // ---------------------------------------------------------------------
 const MENU = [
@@ -80,7 +81,7 @@ const MENU = [
     ),
   },
   {
-    id: 'dashboard', texto: 'Dashboard', ruta: '/dashboard', lista: true,
+    id: 'dashboard', texto: 'Dashboard', ruta: '/dashboard', lista: true, soloAdmin: true,
     icono: (
       <>
         <path d="M3 3v18h18" />
@@ -289,7 +290,8 @@ export default function Layout() {
           </div>
 
           <ul className="menu-lista">
-            {MENU.map((item) => (
+            {/* Las opciones marcadas como "soloAdmin" solo se muestran a administradores */}
+            {MENU.filter((item) => !item.soloAdmin || esAdmin()).map((item) => (
               <li key={item.id}>
                 {item.lista ? (
                   // NavLink marca solo cuál es la sección actual (clase "activa")

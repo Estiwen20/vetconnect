@@ -17,7 +17,7 @@
 // =====================================================================
 
 import { Routes, Route, Navigate } from 'react-router'
-import { leerSesion } from './api.js'
+import { esAdmin, leerSesion } from './api.js'
 import Layout from './components/Layout.jsx'
 import Landing from './pages/Landing.jsx'
 import Inicio from './pages/Inicio.jsx'
@@ -39,6 +39,13 @@ import Perfil from './pages/Perfil.jsx' // HU-12: perfil de usuario
 // ---------------------------------------------------------------------
 function RutaProtegida({ children }) {
   return leerSesion() ? children : <Navigate to="/" replace />
+}
+
+// Envuelve las pantallas que solo deben ver los administradores. Si la
+// persona no es administrador, la lleva al inicio. (La seguridad real está
+// en el servidor, que vuelve a comprobar el rol en cada petición.)
+function RutaAdmin({ children }) {
+  return esAdmin() ? children : <Navigate to="/inicio" replace />
 }
 
 // ---------------------------------------------------------------------
@@ -66,7 +73,14 @@ export default function App() {
         }
       >
         <Route path="/inicio" element={<Inicio />} />
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route
+          path="/dashboard"
+          element={
+            <RutaAdmin>
+              <Dashboard />
+            </RutaAdmin>
+          }
+        />
         {/* HU-12: perfil de quien tiene la sesión iniciada */}
         <Route path="/perfil" element={<Perfil />} />
         <Route path="/veterinarios" element={<Veterinarios />} />

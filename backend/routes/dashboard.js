@@ -35,17 +35,21 @@
 //   - "Por vencer" = vence dentro de los próximos 30 días (el mismo
 //     plazo que usa la pantalla de Inventario).
 //   - "Hoy" es la fecha del servidor, igual que en los recordatorios.
-//   - Todas las rutas exigen sesión iniciada (ver verificarToken).
+//   - Solo pueden verlo los ADMINISTRADORES: se exige sesión iniciada
+//     (verificarToken) y rol de administrador (soloAdmin). Un
+//     veterinario recibe un error 403 aunque conozca la dirección.
 // =====================================================================
 
 const express = require('express');
 const pool = require('../db');
 const verificarToken = require('../middleware/verificarToken');
+const soloAdmin = require('../middleware/soloAdmin');
 
 const router = express.Router();
 
-// El "portero": todas las rutas de este archivo piden sesión iniciada
-router.use(verificarToken);
+// Los "porteros": todas las rutas de este archivo piden sesión iniciada
+// y que la persona sea administrador
+router.use(verificarToken, soloAdmin);
 
 // Con cuántos días de anticipación se avisa que un medicamento va a vencer
 const DIAS_POR_VENCER = 30;
