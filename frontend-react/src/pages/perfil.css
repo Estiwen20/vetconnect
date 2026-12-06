@@ -1,0 +1,174 @@
+/* =====================================================================
+   VetConnect (React) - Estilos de la pantalla de perfil
+   Archivo: frontend-react/src/pages/perfil.css
+
+   Qué hace este archivo:
+   Da forma a la pantalla "Mi perfil": la tarjeta de arriba con la
+   franja verde y la foto, la tarjeta de datos y la lista del horario.
+
+   Casi todo (tarjetas blancas, datos, etiquetas, foto redonda) ya viene
+   de estilos.css y tarjetas.css; aquí solo se agrega lo propio del
+   perfil. Las reglas empiezan con ".pagina-perfil" para que SOLO afecten
+   a esta pantalla.
+   ===================================================================== */
+
+
+/* ---------------------------------------------------------------
+   TARJETA DE ARRIBA (foto + nombre)
+   La franja verde va detrás; la foto "sube" y se monta sobre ella.
+   --------------------------------------------------------------- */
+.pagina-perfil .perfil-hero {
+  margin-bottom: 16px;
+  overflow: hidden;
+  background: #ffffff;
+  border-radius: 22px;
+  box-shadow: 0 4px 16px rgba(20, 60, 40, 0.1);
+}
+
+.pagina-perfil .perfil-hero-banda {
+  height: 96px;
+  background:
+    radial-gradient(circle at 15% 120%, rgba(255, 255, 255, 0.22) 0 38px, transparent 39px),
+    radial-gradient(circle at 85% -10%, rgba(255, 255, 255, 0.18) 0 54px, transparent 55px),
+    linear-gradient(135deg, var(--verde) 0%, var(--verde-oscuro) 100%);
+}
+
+.pagina-perfil .perfil-hero-cuerpo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 18px 22px;
+  text-align: center;
+}
+
+/* La foto sube sobre la franja verde */
+.pagina-perfil .perfil-hero-cuerpo .avatar,
+.pagina-perfil .perfil-hero-cuerpo .avatar-boton {
+  margin-top: -48px;
+}
+.pagina-perfil .perfil-hero-cuerpo .avatar {
+  box-shadow: 0 0 0 4px #ffffff, 0 6px 16px rgba(20, 60, 40, 0.18);
+}
+
+.pagina-perfil .perfil-hero h2 {
+  margin-top: 12px;
+  font-family: var(--fuente-titulo);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--titulo);
+  overflow-wrap: anywhere;
+}
+.pagina-perfil .perfil-hero-sub {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--gris);
+  overflow-wrap: anywhere;
+}
+.pagina-perfil .perfil-hero-chips {
+  justify-content: center;
+  margin-top: 12px;
+}
+
+
+/* ---------------------------------------------------------------
+   TARJETAS DE DATOS Y DE HORARIO
+   --------------------------------------------------------------- */
+.pagina-perfil .perfil-tarjeta .titulo-tarjeta { margin-bottom: 14px; }
+
+/* Los datos reutilizan la cuadrícula de dos columnas de las fichas,
+   pero sin el espacio extra que traen dentro de una ficha */
+.pagina-perfil .perfil-datos { padding: 0; }
+
+.pagina-perfil .perfil-vacio {
+  font-size: 14px;
+  color: var(--gris);
+}
+
+/* Lista del horario: una fila por día */
+.pagina-perfil .perfil-horario {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pagina-perfil .perfil-horario li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  background: #f7faf8;
+  border: 1px solid transparent;
+  border-radius: 14px;
+}
+/* El día de hoy se resalta en verde */
+.pagina-perfil .perfil-horario li.es-hoy {
+  background: var(--verde-claro);
+  border-color: rgba(19, 169, 89, 0.35);
+}
+
+.pagina-perfil .perfil-dia {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--titulo);
+}
+.pagina-perfil .perfil-dia em {
+  padding: 2px 8px;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--verde);
+  border-radius: 999px;
+}
+
+.pagina-perfil .perfil-rangos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pagina-perfil .perfil-rango {
+  padding: 4px 10px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--verde-oscuro);
+  background: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 1px 3px rgba(20, 60, 40, 0.1);
+}
+
+
+/* ---------------------------------------------------------------
+   NOTA DE ABAJO Y BOTÓN DE REINTENTAR
+   La nota va sobre el fondo (verde en celular, claro en computador).
+   --------------------------------------------------------------- */
+.pagina-perfil .perfil-nota {
+  margin: 4px 4px 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #ffffff;
+  text-align: center;
+  opacity: 0.92;
+}
+
+.pagina-perfil .perfil-reintentar {
+  display: block;
+  margin: 12px auto 0;
+}
+
+@media (min-width: 900px) {
+  .pagina-perfil .perfil-nota {
+    color: var(--gris);
+    opacity: 1;
+  }
+}
+
+/* En pantallas muy angostas los datos pasan a una sola columna */
+@media (max-width: 380px) {
+  .pagina-perfil .perfil-datos { grid-template-columns: minmax(0, 1fr); }
+}

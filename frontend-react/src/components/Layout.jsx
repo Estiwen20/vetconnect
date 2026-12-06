@@ -137,6 +137,16 @@ const MENU = [
       </>
     ),
   },
+  // HU-12: el perfil de quien tiene la sesión iniciada
+  {
+    id: 'perfil', texto: 'Mi perfil', ruta: '/perfil', lista: true,
+    icono: (
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21a8 8 0 0 1 16 0" />
+      </>
+    ),
+  },
 ]
 
 // ---------------------------------------------------------------------
@@ -356,13 +366,19 @@ export default function Layout() {
             </svg>
           </NavLink>
 
-          <a href="#" aria-label="Perfil" onClick={avisarPendiente}>
+          {/* Perfil: lleva a la pantalla "Mi perfil" (se marca como activo al estar en ella) */}
+          <NavLink
+            to="/perfil"
+            aria-label="Perfil"
+            className={({ isActive }) => (isActive ? 'activo' : undefined)}
+            onClick={cerrarMenu}
+          >
             <svg className="icono" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="10" />
               <circle cx="12" cy="10" r="3" />
               <path d="M7 20.7a5 5 0 0 1 10 0" />
             </svg>
-          </a>
+          </NavLink>
         </div>
 
         {/* AVISO FLOTANTE */}

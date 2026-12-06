@@ -34,6 +34,7 @@ const rutasCitas = require('./routes/citas');
 const rutasMedicamentos = require('./routes/medicamentos'); // HU-8
 const rutasRecordatorios = require('./routes/recordatorios'); // HU-7
 const rutasDashboard = require('./routes/dashboard'); // HU-12
+const rutasPerfil = require('./routes/perfil'); // HU-12: perfil de usuario
 
 // ---------------------------------------------------------------------
 // MIDDLEWARES
@@ -64,6 +65,7 @@ app.use('/api/citas', rutasCitas);
 app.use('/api/medicamentos', rutasMedicamentos);
 app.use('/api/recordatorios', rutasRecordatorios); // HU-7: recordatorios
 app.use('/api/dashboard', rutasDashboard); // HU-12: dashboard
+app.use('/api/perfil', rutasPerfil); // HU-12: perfil de usuario
 // Las fotos subidas se pueden ver en /uploads/... (la carpeta backend/uploads)
 app.use('/uploads', express.static(path.join(__dirname, 'uploads'), { maxAge: '7d' }));
 // ---------------------------------------------------------------------

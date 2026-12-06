@@ -8,6 +8,7 @@
 //   /        -> página de bienvenida (con inicio de sesión y registro)
 //   /restablecer-password -> nueva contraseña (enlace del correo, sin sesión)
 //   /registro -> crear cuenta con la invitación que envía un administrador
+//   /perfil  -> mi perfil (dentro del Layout, con sesión iniciada)
 //   /inicio  -> pantalla de inicio de la app, dentro del Layout (con el
 //               menú lateral, la barra inferior y el aviso flotante).
 //               Solo entra quien tenga sesión iniciada.
@@ -29,6 +30,7 @@ import RestablecerPassword from './pages/RestablecerPassword.jsx'
 import Registro from './pages/Registro.jsx'
 import Recordatorios from './pages/Recordatorios.jsx'
 import Dashboard from './pages/Dashboard.jsx'
+import Perfil from './pages/Perfil.jsx' // HU-12: perfil de usuario
 
 // ---------------------------------------------------------------------
 // RUTA PROTEGIDA
@@ -65,6 +67,8 @@ export default function App() {
       >
         <Route path="/inicio" element={<Inicio />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        {/* HU-12: perfil de quien tiene la sesión iniciada */}
+        <Route path="/perfil" element={<Perfil />} />
         <Route path="/veterinarios" element={<Veterinarios />} />
         <Route path="/mascotas" element={<Mascotas />} />
         <Route path="/historias" element={<Historias />} />
