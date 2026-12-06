@@ -17,6 +17,9 @@
 //     recetadas en las historias clínicas del mes
 //   - inventario: medicamentos activos, agotados, por vencer y vencidos,
 //     con la lista de los que necesitan atención
+//   - tendencia: mes por mes (los 6 meses que terminan en el mes pedido)
+//     las citas programadas, completadas y canceladas y las historias
+//     clínicas, para dibujar la gráfica de evolución
 //
 // Detalles importantes:
 //   - Los números se calculan en el momento de cada consulta: si se
@@ -49,6 +52,8 @@ const DIAS_POR_VENCER = 30;
 // Cuántos medicamentos salen en el ranking y cuántos en cada lista de alertas
 const TOP_RANKING = 5;
 const MAX_LISTA = 10;
+// Cuántos meses (contando el elegido) muestra la gráfica de evolución
+const MESES_TENDENCIA = 6;
 
 // ---------------------------------------------------------------------
 // GET /api/dashboard
@@ -71,7 +76,7 @@ router.get('/', async (req, res) => {
     const desde = `${mes}-01`; // primer día del mes; el rango llega hasta el mes siguiente
 
     // 3. Todas las consultas a la vez (son independientes entre sí)
-    const [citas, historias, ranking, resumenInventario, agotados, vencimientos] = await Promise.all([
+    const [citas, historias, ranking, resumenInventario, agotados, vencimientos, tendencia] = await Promise.all([
       // Citas del mes, contadas por estado
       pool.query(
         `SELECT estado, COUNT(*)::int AS total
@@ -136,6 +141,26 @@ router.get('/', async (req, res) => {
          ORDER BY fecha_vencimiento, nombre
          LIMIT ${MAX_LISTA}`
       ),
+
+      // Evolución mes por mes: una fila por cada mes, del más antiguo al elegido
+      pool.query(
+        `SELECT to_char(m, 'YYYY-MM') AS mes,
+                (SELECT COUNT(*)::int FROM citas
+                  WHERE estado = 'programada' AND fecha >= m AND fecha < m + INTERVAL '1 month') AS programadas,
+                (SELECT COUNT(*)::int FROM citas
+                  WHERE estado = 'completada' AND fecha >= m AND fecha < m + INTERVAL '1 month') AS completadas,
+                (SELECT COUNT(*)::int FROM citas
+                  WHERE estado = 'cancelada' AND fecha >= m AND fecha < m + INTERVAL '1 month') AS canceladas,
+                (SELECT COUNT(*)::int FROM historias_clinicas
+                  WHERE fecha_atencion >= m AND fecha_atencion < m + INTERVAL '1 month') AS historias
+         FROM generate_series(
+                ($1::date - INTERVAL '${MESES_TENDENCIA - 1} months')::date,
+                $1::date,
+                INTERVAL '1 month'
+              ) AS m
+         ORDER BY m`,
+        [desde]
+      ),
     ]);
 
     // 4. Arma las citas: cada estado en su casilla (0 si no hay ninguna)
@@ -153,6 +178,7 @@ router.get('/', async (req, res) => {
         canceladas: porEstado.cancelada,
       },
       historias: historias.rows[0].total,
+      tendencia: tendencia.rows,
       medicamentos_mas_recetados: ranking.rows,
       inventario: {
         ...resumenInventario.rows[0],

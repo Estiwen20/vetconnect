@@ -3,13 +3,57 @@
    Archivo: frontend-react/src/pages/dashboard.css
 
    Qué hace este archivo:
-   Da estilo al selector de mes, a las cuatro cifras, a las barras del
-   ranking de medicamentos y a las listas de alertas.
+   Da estilo al selector de mes, a las tarjetas de cifras, a las gráficas
+   (dona, evolución y barras del ranking) y a las listas de alertas.
 
    Todas las reglas empiezan con ".pagina-dashboard" para que SOLO
    afecten a esta pantalla (en React todos los estilos son globales y,
    sin eso, podrían cambiar las otras pantallas).
    ===================================================================== */
+
+
+/* ---------------------------------------------------------------
+   BASE DE LA PANTALLA
+   --------------------------------------------------------------- */
+
+/* Las tarjetas del dashboard se pueden encoger dentro de una cuadrícula
+   (sin esto, una gráfica ancha podría empujar la pantalla hacia los lados) */
+.pagina-dashboard .tarjeta-app {
+  min-width: 0;
+}
+
+/* Un texto pequeño debajo del título de cada panel */
+.pagina-dashboard .dash-sub {
+  margin: -6px 0 14px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--gris);
+}
+
+/* Título del panel a la izquierda y un enlace pequeño a la derecha */
+.pagina-dashboard .dash-cabecera {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.pagina-dashboard .dash-cabecera .titulo-tarjeta {
+  margin-bottom: 12px;
+}
+.pagina-dashboard .dash-enlace {
+  padding: 0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--verde-oscuro);
+  text-decoration: none;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.pagina-dashboard .dash-enlace:hover {
+  text-decoration: underline;
+}
 
 
 /* ---------------------------------------------------------------
@@ -41,9 +85,10 @@
 
 
 /* ---------------------------------------------------------------
-   LAS CUATRO CIFRAS
-   2 por fila en celular y 4 en computador. Cada una tiene una franja
-   de color arriba (los mismos colores de las tarjetas del Inicio).
+   TARJETAS DE CIFRAS
+   2 por fila en celular y 4 en computador. Cada una lleva un icono
+   con el color de su tema, el número grande, una mini línea de
+   tendencia y la comparación con el mes anterior.
    --------------------------------------------------------------- */
 .pagina-dashboard .dash-cifras {
   display: grid;
@@ -51,44 +96,101 @@
   gap: 10px;
   margin-bottom: 16px;
 }
-.pagina-dashboard .dash-cifra {
-  padding: 14px 14px 16px;
+.pagina-dashboard .kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
   background: #ffffff;
-  border-top: 4px solid var(--acento, var(--verde));
-  border-radius: 16px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  border-radius: 18px;
+  box-shadow: 0 2px 12px rgba(15, 42, 63, 0.07);
+  animation: dash-entrar 0.45s ease both;
 }
-.pagina-dashboard .dash-cifra .numero {
+.pagina-dashboard .kpi:nth-child(2) { animation-delay: 0.05s; }
+.pagina-dashboard .kpi:nth-child(3) { animation-delay: 0.1s; }
+.pagina-dashboard .kpi:nth-child(4) { animation-delay: 0.15s; }
+
+/* El color de cada tarjeta: el fuerte (--tono) y uno suave para el fondo del icono */
+.pagina-dashboard .kpi-verde { --tono: var(--verde); --tono-suave: #e7f7ee; }
+.pagina-dashboard .kpi-azul { --tono: var(--c-azul); --tono-suave: #eceffb; }
+.pagina-dashboard .kpi-rojo { --tono: var(--c-rojo); --tono-suave: #fdecec; }
+.pagina-dashboard .kpi-morado { --tono: var(--c-morado); --tono-suave: #f6e8fb; }
+
+.pagina-dashboard .kpi-cabeza {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pagina-dashboard .kpi-icono {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  background: var(--tono-suave);
+  border-radius: 10px;
+}
+.pagina-dashboard .kpi-icono svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: var(--tono);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pagina-dashboard .kpi-etiqueta {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--gris);
+}
+.pagina-dashboard .kpi-cuerpo {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pagina-dashboard .kpi-numero {
   font-family: var(--fuente-titulo);
   font-size: 34px;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1;
   color: var(--titulo);
 }
-.pagina-dashboard .dash-cifra .etiqueta {
-  margin-top: 4px;
-  font-size: 13px;
-  font-weight: 600;
+.pagina-dashboard .sparkline {
+  flex: none;
+  max-width: 48%;
+  height: auto;
+}
+
+/* "▲ +2 vs. mes anterior": verde si es buena noticia, rojo si es mala */
+.pagina-dashboard .kpi-cambio {
+  font-size: 12px;
   color: var(--gris);
 }
-.pagina-dashboard .dash-cifras .dash-cifra:nth-child(1) { --acento: var(--verde); }
-.pagina-dashboard .dash-cifras .dash-cifra:nth-child(2) { --acento: var(--c-azul); }
-.pagina-dashboard .dash-cifras .dash-cifra:nth-child(3) { --acento: var(--c-rojo); }
-.pagina-dashboard .dash-cifras .dash-cifra:nth-child(4) { --acento: var(--c-morado); }
+.pagina-dashboard .kpi-cambio strong {
+  font-weight: 700;
+}
+.pagina-dashboard .kpi-cambio.bien strong { color: var(--verde-oscuro); }
+.pagina-dashboard .kpi-cambio.mal strong { color: #d64545; }
+.pagina-dashboard .kpi-cambio.neutro strong { color: #5a67c2; }
 
 
 /* ---------------------------------------------------------------
-   PANELES (ranking y alertas)
-   Uno debajo del otro en celular; lado a lado en computador.
+   FILAS DE GRÁFICAS
+   Uno debajo del otro en celular; en computador, lado a lado.
    --------------------------------------------------------------- */
-.pagina-dashboard .dash-paneles {
+.pagina-dashboard .dash-graficas {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   margin-bottom: 16px;
 }
-.pagina-dashboard .dash-paneles .tarjeta-app {
+.pagina-dashboard .dash-graficas .tarjeta-app {
   margin-bottom: 0;
+  animation: dash-entrar 0.5s ease both;
 }
 
 @media (min-width: 900px) {
@@ -96,40 +198,261 @@
     grid-template-columns: repeat(4, 1fr);
     gap: 16px;
   }
-  .pagina-dashboard .dash-cifra {
-    padding: 18px 20px 20px;
+  .pagina-dashboard .kpi {
+    gap: 12px;
+    padding: 18px 20px;
     border-radius: 20px;
   }
-  .pagina-dashboard .dash-paneles {
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
+  .pagina-dashboard .kpi-numero {
+    font-size: 38px;
+  }
+  .pagina-dashboard .dash-evolucion {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  }
+  .pagina-dashboard .dash-parejas {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 
-/* Título del panel a la izquierda y un enlace pequeño a la derecha */
-.pagina-dashboard .dash-cabecera {
+
+/* ---------------------------------------------------------------
+   DONA
+   El anillo con el número en el centro y, al lado o debajo, la
+   leyenda con cada valor y su porcentaje.
+   --------------------------------------------------------------- */
+.pagina-dashboard .dona-bloque {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
 }
-.pagina-dashboard .dash-cabecera .titulo-tarjeta {
-  margin-bottom: 0;
+.pagina-dashboard .dona {
+  position: relative;
+  flex: none;
+  width: 172px;
+  height: 172px;
 }
-.pagina-dashboard .dash-enlace {
+.pagina-dashboard .dona svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pagina-dashboard .dona-pista {
+  fill: none;
+  stroke: #eef2ef;
+  stroke-width: 5;
+}
+.pagina-dashboard .dona-trozo {
+  fill: none;
+  stroke-width: 5;
+  cursor: pointer;
+  transition: stroke-width 0.15s ease;
+  animation: dash-aparecer 0.6s ease both;
+}
+.pagina-dashboard .dona-trozo.activo {
+  stroke-width: 6.4;
+}
+.pagina-dashboard .dona-centro {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 34px;
+  text-align: center;
+  pointer-events: none;
+}
+.pagina-dashboard .dona-centro strong {
+  font-family: var(--fuente-titulo);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--titulo);
+}
+.pagina-dashboard .dona-centro span {
+  margin-top: 2px;
+  font-size: 11.5px;
+  line-height: 1.2;
+  color: var(--gris);
+}
+
+.pagina-dashboard .leyenda {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
   padding: 0;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--verde-oscuro);
-  text-decoration: none;
-  background: none;
-  border: 0;
+  list-style: none;
+}
+.pagina-dashboard .leyenda li {
+  display: grid;
+  grid-template-columns: 12px 1fr auto 38px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  font-size: 14px;
+  color: var(--texto);
+  border-radius: 10px;
+  transition: background 0.15s ease;
+}
+.pagina-dashboard .leyenda li.activo {
+  background: #f3f7f4;
+}
+.pagina-dashboard .leyenda i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.pagina-dashboard .leyenda strong {
+  font-weight: 700;
+  color: var(--titulo);
+}
+.pagina-dashboard .leyenda small {
+  font-size: 12px;
+  text-align: right;
+  color: var(--gris);
+}
+
+/* La dona con la leyenda al lado (cuando hay espacio) */
+@media (min-width: 600px) {
+  .pagina-dashboard .dona-bloque.horizontal {
+    flex-direction: row;
+    gap: 24px;
+  }
+  .pagina-dashboard .dona-bloque.horizontal .leyenda {
+    flex: 1;
+  }
+}
+
+
+/* ---------------------------------------------------------------
+   GRÁFICO DE EVOLUCIÓN
+   Barras apiladas por mes y una línea con puntos encima. Se dibuja
+   con medidas reales (ver Graficas.jsx), aquí solo van los detalles.
+   --------------------------------------------------------------- */
+.pagina-dashboard .leyenda-evo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  color: var(--gris);
+}
+.pagina-dashboard .leyenda-evo li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pagina-dashboard .leyenda-evo i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.pagina-dashboard .leyenda-evo i.linea {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.pagina-dashboard .evo-lienzo {
+  position: relative;
+}
+.pagina-dashboard .evo-lienzo svg {
+  display: block;
+  overflow: visible;
+}
+.pagina-dashboard .rejilla {
+  stroke: #e6ece8;
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.pagina-dashboard .eje-y {
+  font-size: 11px;
+  fill: #8a97a1;
+}
+.pagina-dashboard .eje-x {
+  font-size: 12px;
+  fill: var(--gris);
+}
+.pagina-dashboard .eje-x.activo {
+  font-weight: 700;
+  fill: var(--verde-oscuro);
+}
+.pagina-dashboard .evo-fondo-activo {
+  fill: var(--verde-claro);
+}
+.pagina-dashboard .barra-evo {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: opacity 0.15s ease;
+  animation: dash-subir 0.6s ease both;
+}
+.pagina-dashboard .linea-historias {
+  fill: none;
+  stroke: var(--c-morado);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pagina-dashboard .punto-historias {
+  fill: #ffffff;
+  stroke: var(--c-morado);
+  stroke-width: 2.5;
+  transition: r 0.15s ease;
+}
+.pagina-dashboard .evo-zona {
+  fill: transparent;
   cursor: pointer;
 }
-.pagina-dashboard .dash-enlace:hover {
-  text-decoration: underline;
+
+/* El cuadro oscuro que aparece al señalar un mes */
+.pagina-dashboard .evo-cuadro {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  gap: 4px;
+  width: 164px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: #dbe5ec;
+  background: var(--titulo);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(15, 42, 63, 0.28);
+  pointer-events: none;
+}
+.pagina-dashboard .evo-cuadro-mes {
+  margin-bottom: 2px;
+  font-weight: 700;
+  color: #ffffff;
+}
+.pagina-dashboard .evo-cuadro > div:not(.evo-cuadro-mes) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.pagina-dashboard .evo-cuadro i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.pagina-dashboard .evo-cuadro strong {
+  margin-left: auto;
+  color: #ffffff;
+}
+
+.pagina-dashboard .evo-vacio {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 30px;
+  font-size: 13.5px;
+  text-align: center;
+  color: var(--gris);
+  pointer-events: none;
 }
 
 
@@ -141,27 +464,31 @@
 .pagina-dashboard .rank-lista {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .pagina-dashboard .rank-fila {
   display: grid;
-  grid-template-columns: 28px 1fr;
-  gap: 10px;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 12px;
   align-items: start;
 }
 .pagina-dashboard .rank-pos {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   font-size: 13px;
   font-weight: 700;
   color: var(--verde-oscuro);
   background: var(--verde-claro);
-  border-radius: 50%;
+  border-radius: 10px;
+}
+.pagina-dashboard .rank-fila:first-child .rank-pos {
+  color: #ffffff;
+  background: var(--verde);
 }
 .pagina-dashboard .rank-linea {
   display: flex;
@@ -175,13 +502,13 @@
   overflow-wrap: anywhere;
 }
 .pagina-dashboard .rank-linea span {
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
   color: var(--titulo);
 }
 .pagina-dashboard .rank-barra {
-  height: 8px;
-  margin: 6px 0 4px;
+  height: 10px;
+  margin: 7px 0 5px;
   overflow: hidden;
   background: #eef2ef;
   border-radius: 99px;
@@ -189,8 +516,10 @@
 .pagina-dashboard .rank-barra i {
   display: block;
   height: 100%;
-  background: var(--verde);
+  background: linear-gradient(90deg, var(--verde), #5fd68f);
   border-radius: 99px;
+  transform-origin: left;
+  animation: dash-crecer 0.7s ease both;
 }
 .pagina-dashboard .rank-fila small {
   font-size: 12px;
@@ -203,11 +532,13 @@
    Filas con una línea fina entre ellas: a la izquierda el nombre y
    un detalle pequeño, a la derecha la etiqueta de color.
    --------------------------------------------------------------- */
-.pagina-dashboard .dash-bloque + .dash-bloque {
-  margin-top: 16px;
+.pagina-dashboard .dash-bloque {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #edf1ee;
 }
 .pagina-dashboard .dash-subtitulo {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-size: 13px;
   font-weight: 700;
   color: var(--gris);
@@ -242,8 +573,53 @@
   color: var(--gris);
 }
 .pagina-dashboard .dash-nota {
-  margin: 12px 0 0;
+  margin: 10px 0 0;
   font-size: 12.5px;
   line-height: 1.4;
   color: var(--gris);
+}
+.pagina-dashboard .dash-ok {
+  margin: 16px 0 0;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--verde-oscuro);
+  background: var(--verde-claro);
+  border-radius: 12px;
+}
+
+/* Recordatorios: la dona a un lado y la lista de los más urgentes al otro */
+.pagina-dashboard .rec-cuerpo {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+@media (min-width: 900px) {
+  .pagina-dashboard .rec-cuerpo {
+    grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+    gap: 40px;
+  }
+}
+
+
+/* ---------------------------------------------------------------
+   ANIMACIONES (suaves; se apagan si la persona pidió menos movimiento)
+   --------------------------------------------------------------- */
+@keyframes dash-entrar {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes dash-aparecer {
+  from { opacity: 0; }
+}
+@keyframes dash-subir {
+  from { transform: scaleY(0); }
+}
+@keyframes dash-crecer {
+  from { transform: scaleX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pagina-dashboard * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
